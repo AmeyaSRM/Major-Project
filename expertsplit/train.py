@@ -110,6 +110,7 @@ def main(argv=None):
     ap.add_argument("--warmup-dice-epochs", type=int, default=5,
                     help="epochs of segmentation-only loss before CDR/coverage terms switch on")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--resume", action="store_true", help="continue from <out>/last.pt if it exists (e.g. after a Colab disconnect)")
     ap.add_argument("--out", required=True)
     cfg = ap.parse_args(argv)
     cdr_l, cov_l, _ = VARIANTS[cfg.variant]
@@ -137,10 +138,23 @@ def main(argv=None):
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda e: min(1.0, (e + 1) / 3) * 0.5 * (1 + math.cos(math.pi * min(e, cfg.epochs) / cfg.epochs)))
     scaler = torch.amp.GradScaler(enabled=cfg.amp and device.type == "cuda")
-    best, bad = float("inf"), 0
-    log = open(out / "log.csv", "w", newline="")
+    best, bad, start = float("inf"), 0, 0
+    if cfg.resume and (out / "last.pt").exists():
+        ck = torch.load(out / "last.pt", map_location=device, weights_only=False)
+        model.load_state_dict(ck["model"])
+        if "opt" in ck:
+            opt.load_state_dict(ck["opt"])
+            sched.load_state_dict(ck["sched"])
+            scaler.load_state_dict(ck["scaler"])
+            best, bad = ck["best"], ck["bad"]
+        start = ck["epoch"] + 1
+        print(f"resuming from epoch {start} (best val {best:.4f})")
+    if start >= cfg.epochs or (cfg.resume and bad >= cfg.patience):
+        print("already finished")
+        return
+    log = open(out / "log.csv", "a" if start else "w", newline="")
     writer = None
-    for ep in range(cfg.epochs):
+    for ep in range(start, cfg.epochs):
         t0 = time.time()
         warm = ep < cfg.warmup_dice_epochs
         cfg.cdr_loss, cfg.cov_loss = cdr_l and not warm, cov_l and not warm
@@ -154,22 +168,29 @@ def main(argv=None):
                **{f"val_{k}": round(v, 5) for k, v in va.items()}}
         if writer is None:
             writer = csv.DictWriter(log, fieldnames=list(row))
-            writer.writeheader()
+            if start == 0:
+                writer.writeheader()
         writer.writerow({k: row.get(k, "") for k in writer.fieldnames})
         log.flush()
         print(f"ep {ep:3d} train {tr['loss']:.4f} val {va['loss']:.4f} val_cdr_mae {va['cdr_mae']:.4f} ({row['time_s']}s)", flush=True)
         score = va["loss"]
-        torch.save({"model": model.state_dict(), "cfg": vars(cfg), "epoch": ep}, out / "last.pt")
-        if score < best and not warm:
+        improved = score < best and not warm
+        if improved:
             best, bad = score, 0
             torch.save({"model": model.state_dict(), "cfg": vars(cfg), "epoch": ep}, out / "best.pt")
         elif not warm:
             bad += 1
-            if bad >= cfg.patience:
-                print("early stop")
-                break
+        # save to a temp name first so a disconnect mid-write can't corrupt last.pt
+        torch.save({"model": model.state_dict(), "cfg": vars(cfg), "epoch": ep, "opt": opt.state_dict(),
+                    "sched": sched.state_dict(), "scaler": scaler.state_dict(), "best": best, "bad": bad},
+                   out / "last.tmp")
+        (out / "last.tmp").replace(out / "last.pt")
+        if bad >= cfg.patience:
+            print("early stop")
+            break
     if not (out / "best.pt").exists():
-        (out / "best.pt").write_bytes((out / "last.pt").read_bytes())
+        ck = torch.load(out / "last.pt", map_location="cpu", weights_only=False)
+        torch.save({"model": ck["model"], "cfg": ck["cfg"], "epoch": ck["epoch"]}, out / "best.pt")
     print("done ->", out / "best.pt")
 
 
