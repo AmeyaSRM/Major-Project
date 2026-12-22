@@ -193,7 +193,26 @@ of similar severity will be near chance.
 
 ---
 
-## Step 11. Tests
+## Step 11. Training on Colab, evaluation and the results report
+
+`notebooks/colab_train.ipynb` runs the whole experiment on a free T4 GPU and saves to Drive after
+every epoch, so a disconnect only costs the current epoch (`--resume`). `evaluate.py` gives Dice per
+head against its own expert and per-expert CDR error; it also checks whether the five heads disagree
+where the five experts disagree (Spearman correlation of the two spreads). `summarize.py` puts all
+tables in `results_summary.md`.
+
+**Be ready to explain:** predictions and calibration use the locator's crops (`--centre pred`), the
+same as the demo, so locator misses count against coverage. Dice is reported on crops centred on the
+experts' disc, which is the usual way segmentation papers report it.
+
+**Is the resizing acceptable to reviewers?** Yes, if it is reported. Each photo's field of view is
+resized to 1280 px and the model sees a 512 px disc crop at that native scale, so the disc spans about
+190 px; one pixel is about 0.005 in CDR, well below the 0.05–0.15 disagreement between experts. The
+ground-truth CDRs are measured on the original full-resolution masks before any resizing, so the
+targets are exact. Most optic disc/cup papers train at 256–800 px. Report the resolution, the JPEG
+quality (92) and the crop size in the method section.
+
+## Step 12. Tests
 
 `python -m pytest -q tests` runs 10 automated tests on synthetic photos whose true CDRs are known,
 covering data streaming, CDR accuracy, mask alignment, output size, PAPILA contours, the full

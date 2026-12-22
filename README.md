@@ -26,12 +26,15 @@ expertsplit/train.py       training (official split or leave-one-camera-out)
 expertsplit/predict.py     per-head CDRs for every image, plus encoder features
 expertsplit/conformal.py   split / Mondrian / weighted conformal, metrics with bootstrap CIs
 expertsplit/calibrate.py   compares all interval methods on a predictions file
+expertsplit/evaluate.py    Dice per expert head, CDR error, head spread vs expert spread
+expertsplit/summarize.py   one results report for the paper
 expertsplit/run_loco.py    train + predict + calibrate for each held-out camera
 expertsplit/locate.py      optic-disc locator for label-free crops
 expertsplit/inference.py   one photo -> result (used by the app)
 expertsplit/recordcheck.py GRAPE structure-to-function check (conformal p-values, swap tests)
 app/app.py                 Streamlit demo
 notebooks/colab_prepare_data.ipynb   builds the small dataset in Colab from Google Drive
+notebooks/colab_train.ipynb          trains and evaluates everything on a Colab T4 GPU
 tests/                     automated functional tests on synthetic data (no patient data needed)
 ```
 
@@ -71,7 +74,12 @@ The last line should print `True NVIDIA GeForce RTX 3050 ...`, and the tests sho
 
 ## 3. Train
 
-Try a short run first to check memory and speed:
+**Easiest: Google Colab (free T4 GPU).** Open `notebooks/colab_train.ipynb` in Colab, choose a T4 GPU
+runtime and Run all. It trains the locator, variants D and A, evaluates, calibrates, checks PAPILA,
+runs leave-one-camera-out and writes `runs/results_summary.md`, all saved to
+`Major Project 27/ExpertSplit/runs/`. If Colab disconnects, Run all again: it picks up where it stopped.
+
+**Or on the laptop.** Try a short run first to check memory and speed:
 
 ```
 python -m expertsplit.train --data data --fold official --variant D --epochs 2 --bs 4 --amp --pretrained --out runs/try
@@ -89,13 +97,21 @@ python -m expertsplit.train --data data --fold official --variant A --epochs 60 
 If you get "CUDA out of memory": add `--size 384`, or `--bs 2 --accum 4`, or `--encoder resnet18`.
 On Windows, if the data loader hangs, add `--workers 0`.
 
-## 4. Predict and calibrate
+## 4. Evaluate, predict and calibrate
+
+```
+python -m expertsplit.evaluate --ckpt runs/D_official/best.pt --data data --role test --out runs/D_official/eval_test.json
+```
 
 ```
 python -m expertsplit.predict --ckpt runs/D_official/best.pt --data data --tta --out runs/D_official/preds.csv
 python -m expertsplit.calibrate --preds runs/D_official/preds.csv --modes none global --export runs/D_official/calibration.json
 python -m expertsplit.predict --ckpt runs/D_official/best.pt --data data --manifests manifest_papila.csv --centre pred --out runs/D_official/preds_papila.csv
+python -m expertsplit.calibrate --preds runs/D_official/preds.csv --test-preds runs/D_official/preds_papila.csv --modes global weighted
+python -m expertsplit.summarize --runs runs --out runs/results_summary.md
 ```
+
+Add `--resume` to any `train` command to continue after an interruption.
 
 `calibrate` prints, for every method, the share of test eyes whose whole expert range falls
 inside the interval (target 0.90), the mean width, coverage on the most-disagreed-on third,
