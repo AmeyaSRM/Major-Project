@@ -28,6 +28,7 @@ def main(argv=None):
     ap.add_argument("--alpha", type=float, default=0.1)
     ap.add_argument("--target-labelled", type=int, default=20, help="target-camera patients used by Mondrian recalibration")
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--centre", default="gt", choices=["gt", "pred"], help="crop test photos on the expert disc or the locator's")
     a, rest = ap.parse_known_args(argv)   # anything else goes straight to train.py (epochs, bs, amp, ...)
     out = Path(a.out)
     summ = []
@@ -39,7 +40,7 @@ def main(argv=None):
         preds = d / "preds.csv"
         if not preds.exists():
             predict.main(["--ckpt", str(d / "best.pt"), "--data", a.data, "--workers", str(a.workers),
-                          "--tta", "--out", str(preds)])
+                          "--tta", "--centre", a.centre, "--out", str(preds)])
         calibrate.main(["--preds", str(preds), "--alpha", str(a.alpha), "--modes", "none", "global",
                         "mondrian", "weighted", "--target-labelled", str(a.target_labelled)])
         r = pd.read_csv(str(preds).replace(".csv", "") + ".conformal.csv")

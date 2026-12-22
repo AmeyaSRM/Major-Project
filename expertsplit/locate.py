@@ -111,7 +111,7 @@ def predict(a):
     device = torch.device(a.device)
     m = ExpertSplitNet(n_experts=1, encoder="resnet18").to(device).eval()
     m.load_state_dict(torch.load(a.ckpt, map_location=device)["model"])
-    for man in sorted(Path(a.data).glob("manifest_*.csv")):
+    for man in sorted(m for m in Path(a.data).glob("manifest_*.csv") if ".bak" not in m.name):
         df = pd.read_csv(man, low_memory=False)
         has = df.img_path.fillna("") != ""
         dfi = df[has]
