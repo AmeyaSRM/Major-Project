@@ -149,8 +149,8 @@ def main(argv=None):
             best, bad = ck["best"], ck["bad"]
         start = ck["epoch"] + 1
         print(f"resuming from epoch {start} (best val {best:.4f})")
-    if start >= cfg.epochs or (cfg.resume and bad >= cfg.patience):
-        print("already finished")
+    if (out / "done.txt").exists() or start >= cfg.epochs:
+        print("already finished:", out)
         return
     log = open(out / "log.csv", "a" if start else "w", newline="")
     writer = None
@@ -191,6 +191,7 @@ def main(argv=None):
     if not (out / "best.pt").exists():
         ck = torch.load(out / "last.pt", map_location="cpu", weights_only=False)
         torch.save({"model": ck["model"], "cfg": ck["cfg"], "epoch": ck["epoch"]}, out / "best.pt")
+    (out / "done.txt").write_text(f"finished at epoch {ep}, best val loss {best:.5f}\n")
     print("done ->", out / "best.pt")
 
 

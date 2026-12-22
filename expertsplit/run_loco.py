@@ -33,8 +33,8 @@ def main(argv=None):
     summ = []
     for cam in a.cameras:
         d = out / cam
-        if not (d / "best.pt").exists():
-            train.main(["--data", a.data, "--fold", f"loco:{cam}", "--variant", a.variant,
+        if not (d / "done.txt").exists():
+            train.main(["--data", a.data, "--fold", f"loco:{cam}", "--variant", a.variant, "--resume",
                         "--workers", str(a.workers), "--out", str(d)] + rest)
         preds = d / "preds.csv"
         if not preds.exists():

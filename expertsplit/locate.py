@@ -61,6 +61,9 @@ def centre_from_prob(p: np.ndarray):
 
 
 def train(a):
+    if (Path(a.out) / "done.txt").exists():
+        print("locator already trained:", a.out)
+        return
     device = torch.device(a.device)
     df = load_manifests(a.data, ["manifest_chaksu_train.csv"])
     df = df[df.n_experts > 0].sample(frac=1, random_state=0)
@@ -99,6 +102,7 @@ def train(a):
         if e < best:
             best = e
             torch.save({"model": m.state_dict()}, out / "best.pt")
+    (out / "done.txt").write_text(f"best centre error {best:.4f} disc diameters\n")
     print("best", best, "->", out / "best.pt")
 
 
