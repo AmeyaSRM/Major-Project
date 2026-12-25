@@ -20,6 +20,7 @@ from .prep import common as C
 
 REFER_T = 0.6      # vertical CDR at or above which a screening programme would usually refer
 CLEAR_T = 0.6
+MIN_CAMERA_CALIB = 50   # photos of one camera needed before its own calibration is used
 
 
 @dataclass
@@ -115,7 +116,12 @@ class Pipeline:
             lo, hi = lo - float(m[0, 0]), hi + float(m[0, 1])
         r.band = (lo, hi)
         if self.cal:
-            q = self.cal["q_camera"].get(camera, self.cal["q_global"]) if camera else self.cal["q_global"]
+            q = self.cal["q_global"]
+            # a per-camera quantile from a handful of photos can be huge (e.g. 18 Bosch photos),
+            # so only use it when that camera had enough calibration photos
+            n_cam = self.cal.get("n_camera", {}).get(camera, 0) if camera else 0
+            if n_cam >= MIN_CAMERA_CALIB:
+                q = self.cal["q_camera"][camera]
             w = q * ((float(np.nanmax(cdr)) - float(np.nanmin(cdr))) + self.cal["delta"])
             r.interval = (max(0.0, lo - w), min(1.0, hi + w))
         else:

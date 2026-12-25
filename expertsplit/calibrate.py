@@ -98,7 +98,8 @@ def export_calibration(cal, alpha, path):
     s = range_scores(lo, hi, sc, cal.y_min.to_numpy(float), cal.y_max.to_numpy(float), 0.02)
     d = {"method": "range_scaled", "alpha": alpha, "delta": 0.02, "n_calib": int(len(cal)),
          "q_global": conformal_quantile(s, alpha),
-         "q_camera": {c: conformal_quantile(s[(cal.camera == c).to_numpy()], alpha) for c in sorted(cal.camera.unique())}}
+         "q_camera": {c: conformal_quantile(s[(cal.camera == c).to_numpy()], alpha) for c in sorted(cal.camera.unique())},
+         "n_camera": {c: int((cal.camera == c).sum()) for c in sorted(cal.camera.unique())}}
     json.dump(d, open(path, "w"), indent=2)
     print("calibration ->", path, d)
 
