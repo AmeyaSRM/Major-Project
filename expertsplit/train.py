@@ -139,6 +139,9 @@ def main(argv=None):
         opt, lambda e: min(1.0, (e + 1) / 3) * 0.5 * (1 + math.cos(math.pi * min(e, cfg.epochs) / cfg.epochs)))
     scaler = torch.amp.GradScaler(enabled=cfg.amp and device.type == "cuda")
     best, bad, start = float("inf"), 0, 0
+    if (out / "done.txt").exists():
+        print("already finished:", out)
+        return
     if cfg.resume and (out / "last.pt").exists():
         ck = torch.load(out / "last.pt", map_location=device, weights_only=False)
         model.load_state_dict(ck["model"])
@@ -149,7 +152,7 @@ def main(argv=None):
             best, bad = ck["best"], ck["bad"]
         start = ck["epoch"] + 1
         print(f"resuming from epoch {start} (best val {best:.4f})")
-    if (out / "done.txt").exists() or start >= cfg.epochs:
+    if start >= cfg.epochs:
         print("already finished:", out)
         return
     log = open(out / "log.csv", "a" if start else "w", newline="")
