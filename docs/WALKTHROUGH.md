@@ -195,7 +195,7 @@ of similar severity will be near chance.
 
 ## Step 11. Training on Colab, evaluation and the results report
 
-`notebooks/colab_train.ipynb` runs the whole experiment on a free T4 GPU and saves to Drive after
+`notebooks/ExpertSplit_Colab.ipynb` runs the whole experiment, from data preparation to the results report, on a free T4 GPU and saves to Drive after
 every epoch, so a disconnect only costs the current epoch (`--resume`). `evaluate.py` gives Dice per
 head against its own expert and per-expert CDR error; it also checks whether the five heads disagree
 where the five experts disagree (Spearman correlation of the two spreads). `summarize.py` puts all
