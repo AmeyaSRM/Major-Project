@@ -1,0 +1,340 @@
+﻿Title,Bucket,Labels,Priority,Start date,Due date,Notes,Checklist (one item per line)
+US01 Literature and protocol,Completed Items,"User Story, Functional, Sprint 0, Must have",Important,,,"Type: Supporting user story (Reporting and sustainability)
+
+As a researcher on the team, I want a verified literature matrix and a written experiment protocol, so that every claim in the project rests on real, correctly cited prior work.
+
+Estimation of effort: 5 story points (4 person-days)
+
+Acceptance criteria:
+1. The matrix lists every cited paper with venue type (journal, conference, preprint) and a working DOI or link.
+2. Preprints are labelled as preprints.
+3. The protocol names datasets, baselines, metrics and the 90% coverage target.",
+US02 Dataset audit and compact training copy,Sprint Backlog (in progress),"User Story, Functional, Sprint 1, Must have",Important,11-11-2026,08-01-2027,"Type: Supporting user story (Data preparation)
+
+As a researcher on the team, I want Chákṣu, PAPILA and GRAPE audited and shrunk into a compact training copy with per-expert masks, so that the model can be trained in Google Colab or on a 4 GB laptop GPU without unzipping 230 GB of raw data.
+
+Linked tasks:
+#WriteStreamingShrinkScript
+#WritePapilaContourtomaskConverter
+#WriteGrapeSheetParser
+#RunPart1Data
+#BuildManifestCsvAnd
+
+Estimation of effort: 8 story points (5 person-days)
+
+Acceptance criteria:
+1. A manifest lists every retained image with dataset, camera, split and the path of each expert's disc and cup mask.
+2. Each photo is cropped to its field of view and resized to 1280 px; masks are resized with nearest-neighbour so they stay binary, giving one 2-bit label image per expert; the compact copy is under 2 GB.
+3. Reference CDRs for each expert are computed from the original-resolution masks, before any resizing.
+4. Counts match the releases: Chákṣu train 1,009 and test 336 photos (5 experts each), PAPILA 488 photos (2 experts), GRAPE 631 photo-linked rows.
+5. Excluded files (for example __MACOSX, .DS_Store, unreadable images) are logged with a reason.
+6. Dataset versions and licences are recorded.","Write streaming shrink script for Chákṣu zips (no full unzip)
+Write PAPILA contour-to-mask converter
+Write GRAPE sheet parser and photo index (for Sprint 2)
+Run Part 1 (data preparation) of ExpertSplit_Colab.ipynb on Drive
+Build manifest CSV and exclusion log; record versions and licences"
+US03 Leakage-free splits,Sprint Backlog (in progress),"User Story, Functional, Sprint 1, Must have",Important,11-11-2026,08-01-2027,"Type: Supporting user story (Data preparation)
+
+As a project evaluator, I want train, calibration and test splits with no patient or duplicate image shared between them, so that reported accuracy and coverage are not inflated by leakage.
+
+Linked tasks:
+#CreateCalibrationSplitFrom
+#AddHashbasedDuplicateCheck
+#GroupPapilaAndGrape
+
+Estimation of effort: 3 story points (2 person-days)
+
+Acceptance criteria:
+1. The official Chákṣu test split is untouched.
+2. A calibration split is carved from training data only.
+3. A hash check reports zero duplicate images across splits.
+4. Where patient IDs exist (PAPILA, GRAPE), both eyes and all visits of a patient sit in one split.","Create calibration split from training data
+Add hash-based duplicate check across splits
+Group PAPILA and GRAPE by patient"
+US04 Upload a fundus photograph,Sprint Backlog (in progress),"User Story, Functional, Sprint 1, Must have",Important,11-11-2026,08-01-2027,"Type: Functional user story (Web prototype)
+
+As a screening operator (optometrist or trained health worker), I want to upload a fundus photograph from a web page, so that I can screen an eye without installing or configuring anything myself.
+
+Linked tasks:
+#BuildStreamlitUploadPage
+#AddResearchprototypeAndNotamedicaldevice
+#ShowUploadedPhotoAnd
+
+Estimation of effort: 3 story points (2 person-days)
+
+Acceptance criteria:
+1. JPG, JPEG, PNG and TIFF files are accepted and the uploaded photo is shown next to the result.
+2. Any other file type is refused by the uploader and nothing is processed.
+3. The page states that this is a research prototype and not a medical device, and that every result needs a clinician.","Build Streamlit upload page with file-type filter
+Add research-prototype and not-a-medical-device notice
+Show uploaded photo and result side by side"
+US05 Unusable-photo check and optic-disc crop,Sprint Backlog (in progress),"User Story, Functional, Sprint 1, Must have",Important,11-11-2026,08-01-2027,"Type: Functional user story (Segmentation and measurement)
+
+As a screening operator (optometrist or trained health worker), I want unusable photographs rejected and the optic disc found automatically, so that no measurement is ever given on a photograph that cannot be read.
+
+Linked tasks:
+#AddAlmostblackPhotoCheck
+#TrainLowresolutionDiscLocator
+#AddBrightnessbasedFallbackDisc
+#AddManualDisccentreOption
+#CheckCropsOn50
+
+Estimation of effort: 5 story points (4 person-days)
+
+Acceptance criteria:
+1. An almost black photo returns the outcome 'unusable' with a message, and no CDR is shown.
+2. If no optic disc is found in the crop, the outcome is 'unusable' with the message to retake the photo or mark the disc by hand.
+3. The disc is found by the locator model, or by the brightness fallback when no locator weights are loaded, and the source is shown.
+4. The operator can place the disc centre by hand and the crop follows the chosen point.","Add almost-black photo check
+Train low-resolution disc locator (ResNet-18 U-Net)
+Add brightness-based fallback disc finder
+Add manual disc-centre option with sliders
+Check crops on 50 validation images"
+US06 Five expert-style disc and cup outlines,Sprint Backlog (in progress),"User Story, Functional, Sprint 1, Must have",Important,11-11-2026,08-01-2027,"Type: Functional user story (Segmentation and measurement)
+
+As a reviewing ophthalmologist, I want to see five disc and cup outlines, one in the style of each expert, drawn on the photograph, so that I can see where experts would draw the cup differently.
+
+Linked tasks:
+#ImplementResnet34UnetWith
+#AddDiceBceLoss
+#TrainWithMixedPrecision
+#MeasurePerheadDiceAgainst
+#DrawDiscAndCup
+
+Estimation of effort: 8 story points (6 person-days)
+
+Acceptance criteria:
+1. The model returns five disc and five cup probability maps per image, each head trained on one Chákṣu expert.
+2. The outlines of all five heads are drawn on the disc crop (disc in green, cup in blue).
+3. On the validation split, mean disc Dice is at least 0.90 and cup Dice at least 0.75 against each head's own expert (Sprint 1 target for a lightly trained model).","Implement ResNet-34 U-Net with five expert heads
+Add Dice + BCE loss per valid expert
+Train with mixed precision, batch 4, 512 px in Part 4 of ExpertSplit_Colab.ipynb (T4 GPU)
+Measure per-head Dice against each expert
+Draw disc and cup outlines of all five heads"
+US07 CDR from each outline and the CDR band,Sprint Backlog (in progress),"User Story, Functional, Sprint 1, Must have",Important,11-11-2026,08-01-2027,"Type: Functional user story (Segmentation and measurement)
+
+As a reviewing ophthalmologist, I want the vertical cup-to-disc ratio from each of the five outlines and the band from the lowest to the highest, so that I see the measurement that drives the referral and how much experts could disagree on it.
+
+Linked tasks:
+#ImplementExactAndDifferentiable
+#ComputeExpertCdrsFrom
+#TestCdrAgainstKnown
+
+Estimation of effort: 5 story points (3 person-days)
+
+Acceptance criteria:
+1. Vertical CDR is computed for each head and lies between 0 and 1.
+2. Ground-truth CDRs computed from the expert masks match the known values within 0.01.
+3. The result shows the five per-head CDRs, the band (lowest to highest head) and the head spread.","Implement exact and differentiable vertical CDR
+Compute expert CDRs from full-resolution masks in the manifest
+Test CDR against known values on synthetic masks"
+US08 Calibrated 90% CDR interval,Sprint Backlog (in progress),"User Story, Functional, Sprint 1, Must have",Important,11-11-2026,08-01-2027,"Type: Functional user story (Calibration and referral)
+
+As a project evaluator, I want the CDR band widened by split-conformal calibration so it covers the five-expert CDR range on 90% of held-out images, so that the width of the band has a stated, testable meaning.
+
+Linked tasks:
+#ImplementSplitconformalWideningScaled
+#AddMondrianPercameraAnd
+#WriteCoverageSmallsampleAnd
+#ExportCalibrationFileAnd
+
+Estimation of effort: 5 story points (3 person-days)
+
+Acceptance criteria:
+1. The calibration quantile is fitted on the calibration split only and exported to a calibration file.
+2. On synthetic data with known ranges, coverage is between 88% and 92% while the uncalibrated band stays below 85%.
+3. With too few calibration images the method reports an infinite width instead of a false guarantee.
+4. Per-camera (Mondrian) calibration restores coverage to at least 87% under a simulated camera shift.","Implement split-conformal widening scaled by head spread
+Add Mondrian (per-camera) and weighted variants
+Write coverage, small-sample and camera-shift tests
+Export calibration file and report coverage on held-out split"
+US09 Referral outcome,Sprint Backlog (in progress),"User Story, Functional, Sprint 1, Must have",Important,11-11-2026,08-01-2027,"Type: Functional user story (Calibration and referral)
+
+As a screening operator (optometrist or trained health worker), I want one outcome for the eye: refer, borderline: review, no referral or unusable, so that I know what to do with the patient next.
+
+Linked tasks:
+#ImplementReferralRuleWith
+#ShowColouredOutcomeWith
+#TestTheThreeOutcomes
+
+Estimation of effort: 3 story points (2 person-days)
+
+Acceptance criteria:
+1. 'refer' when the whole calibrated interval is at or above 0.6.
+2. 'no referral' when the whole interval is below 0.6.
+3. 'borderline: review' when the interval crosses 0.6.
+4. The outcome is shown in colour (red, green, orange) with the band and interval values beside it.","Implement referral rule with threshold 0.6
+Show coloured outcome with band and interval
+Test the three outcomes with prepared photos"
+US10 Single inference pipeline,Sprint Backlog (in progress),"User Story, Functional, Sprint 1, Must have",Important,11-11-2026,08-01-2027,"Type: Functional user story (Web prototype)
+
+As a developer on the team, I want one pipeline call that takes a photo and returns the crop, masks, per-head CDRs, band, interval, outcome and run time, so that the web app, the tests and later RecordCheck all use the same code path.
+
+Linked tasks:
+#WriteInferencePipelineReturning
+#AddHorizontalflipTesttimeAveraging
+#EndtoendTestTrainPredict
+#TimeOnePredictionOn
+
+Estimation of effort: 3 story points (2 person-days)
+
+Acceptance criteria:
+1. One call returns a result with ok, message, head_cdr (5 values), band, interval, outcome, centre source and seconds.
+2. Training, prediction, calibration export and one photo through the pipeline run end to end without errors.
+3. Uploads are kept in memory only; nothing about the patient is stored.
+4. One photo finishes in under 5 seconds on the team laptop (RTX 3050).","Write inference pipeline returning one result object
+Add horizontal-flip test-time averaging
+End-to-end test: train, predict, calibrate, one photo
+Time one prediction on the laptop GPU"
+US11 Carbon measurement set-up,Sprint Backlog (in progress),"User Story, Functional, Sprint 1, Must have",Important,11-11-2026,08-01-2027,"Type: Supporting user story (Reporting and sustainability)
+
+As a project team, I want CodeCarbon installed and one training or inference run logged, so that we can report the energy and carbon cost of the project from Review 2 onwards.
+
+Linked tasks:
+#InstallCodecarbonAndMeasure
+#SaveEmissionscsvAndThe
+
+Estimation of effort: 1 story points (1 person-days)
+
+Acceptance criteria:
+1. CodeCarbon runs on the team laptop and writes emissions.csv.
+2. One logged run records duration, energy (kWh), emissions (kg CO2eq), country and hardware.","Install CodeCarbon and measure one training epoch (notebook Part 8)
+Save emissions.csv and the log sheet"
+US12 Range-coverage training,Product Backlog (User Stories),"User Story, Functional, Sprint 2, Should have",Medium,,,"Type: Functional user story (Calibration and referral)
+
+As a researcher on the team, I want the expert heads trained with a differentiable CDR layer and a range-coverage loss, so that the calibrated interval is narrower at the same 90% coverage.
+
+Estimation of effort: 8 story points (6 person-days)
+
+Acceptance criteria:
+1. Variants A to E of the ablation train on the same split and seed.
+2. The report gives coverage, mean width and per-expert CDR error for each variant with bootstrap confidence intervals.",
+US13 Uncertainty baselines,Product Backlog (User Stories),"User Story, Functional, Sprint 2, Must have",Important,,,"Type: Functional user story (Calibration and referral)
+
+As a researcher on the team, I want softmax entropy, MC dropout and a five-seed ensemble on the same splits, so that ExpertSplit's interval is compared with standard uncertainty methods.
+
+Estimation of effort: 5 story points (6 person-days)
+
+Acceptance criteria:
+1. All baselines use identical splits and record seeds and compute cost.
+2. Test labels are never used for model selection.",
+US14 Expert-disagreement endpoint,Product Backlog (User Stories),"User Story, Functional, Sprint 2, Must have",Important,,,"Type: Functional user story (Calibration and referral)
+
+As a researcher on the team, I want to test whether a wide interval predicts the images on which the five experts split their decision, so that we know whether the interval reflects real expert disagreement.
+
+Estimation of effort: 5 story points (4 person-days)
+
+Acceptance criteria:
+1. Split images (1 to 4 glaucoma votes) are labelled; 3-2 splits are analysed separately.
+2. AUROC and AUPRC are compared with entropy, MC dropout and ensembles.",
+US15 Unseen-camera evaluation,Product Backlog (User Stories),"User Story, Functional, Sprint 2, Must have",Important,,,"Type: Supporting user story (Evaluation)
+
+As a project evaluator, I want results with each camera (Remidio, Bosch, Forus) held out in turn, so that I can see whether coverage holds on a camera the model never saw.
+
+Estimation of effort: 8 story points (6 person-days)
+
+Acceptance criteria:
+1. All three leave-one-camera-out folds are run and per-camera counts are reported.
+2. Global, per-camera (Mondrian) and weighted recalibration are compared.",
+US16 PAPILA external test,Product Backlog (User Stories),"User Story, Functional, Sprint 2, Must have",Important,,,"Type: Supporting user story (Evaluation)
+
+As a project evaluator, I want the frozen model tested on PAPILA, so that results are shown on independent patients from another country.
+
+Estimation of effort: 3 story points (4 person-days)
+
+Acceptance criteria:
+1. Both eyes of a patient stay together.
+2. PAPILA is reported separately from Chákṣu with the two-expert range as the target.",
+US17 Image classifier second opinion,Product Backlog (User Stories),"User Story, Functional, Sprint 2, Should have",Medium,,,"Type: Functional user story (Calibration and referral)
+
+As a reviewing ophthalmologist, I want an image-level glaucoma score next to the measurement, so that cases where the image and the measurement disagree are marked Borderline.
+
+Estimation of effort: 5 story points (5 person-days)
+
+Acceptance criteria:
+1. Classifier and measurement model are compared on the same validation split.
+2. A disagreement between them moves the outcome to Borderline.",
+US18 GRAPE photo and visual-field pairs,Product Backlog (User Stories),"User Story, Functional, Sprint 2, Must have",Important,,,"Type: Functional user story (RecordCheck (visual-field pairing check))
+
+As a researcher on the team, I want every GRAPE fundus photograph linked to its numerical visual field, so that RecordCheck can be trained and tested on correctly linked pairs.
+
+Estimation of effort: 3 story points (4 person-days)
+
+Acceptance criteria:
+1. The pair count is reported (at most 631 photo-linked tests out of 1,115 records).
+2. Visual fields parse into 61 values with -1 marking the blind spot; failures are logged.
+3. All visits and both eyes of a patient sit in one split.",
+US19 Synthetic swap benchmark,Product Backlog (User Stories),"User Story, Functional, Sprint 2, Must have",Important,,,"Type: Functional user story (RecordCheck (visual-field pairing check))
+
+As a project evaluator, I want known correct and deliberately swapped photo and visual-field pairs, so that RecordCheck can be measured without leakage.
+
+Estimation of effort: 3 story points (4 person-days)
+
+Acceptance criteria:
+1. Pairs are made after the patient split.
+2. Wrong-patient, wrong-eye and severity-matched swaps are generated and labelled.",
+US20 Structure-to-function pairing check,Product Backlog (User Stories),"User Story, Functional, Sprint 2, Should have",Medium,,,"Type: Functional user story (RecordCheck (visual-field pairing check))
+
+As a reviewing ophthalmologist, I want a warning when the attached visual field falls outside the range predicted from the photograph, so that a possible wrong-patient or wrong-eye record is checked before it misleads a decision.
+
+Estimation of effort: 8 story points (8 person-days)
+
+Acceptance criteria:
+1. A regressor predicts a visual-field summary from the CDR interval, image features, age and eye side.
+2. A conformal p-value flags 'Pairing concern' below the chosen level; false alarms on correct pairs stay near 5%.
+3. Metadata-only, eye-side and CDR-only baselines are reported.",
+US21 RecordCheck panel,Product Backlog (User Stories),"User Story, Functional, Sprint 3, Should have",Medium,,,"Type: Functional user story (RecordCheck (visual-field pairing check))
+
+As a reviewing ophthalmologist, I want the pairing result shown in its own panel, separate from the screening outcome, so that a pairing concern never changes the referral silently.
+
+Estimation of effort: 5 story points (5 person-days)
+
+Acceptance criteria:
+1. The panel shows Pairing concern, No concern detected, Insufficient evidence or Not run.
+2. No record is reassigned or deleted automatically.",
+US22 Review queue and result storage,Product Backlog (User Stories),"User Story, Functional, Sprint 3, Must have",Important,,,"Type: Functional user story (Web prototype)
+
+As a reviewing ophthalmologist, I want Borderline and Refer cases kept in a review queue with their measurements, so that I can review them later and record my decision.
+
+Estimation of effort: 5 story points (6 person-days)
+
+Acceptance criteria:
+1. Results are stored with a pseudonymous ID, model version and timestamp in SQLite.
+2. Changing review status is logged; deleting a result removes its stored output.",
+US23 Batch screening and PDF summary,Product Backlog (User Stories),"User Story, Functional, Sprint 3, Could have",Low,,,"Type: Functional user story (Web prototype)
+
+As a screening operator (optometrist or trained health worker), I want to screen a folder of photographs and export a one-page summary per eye, so that screening camps can process many photos and attach a summary to a referral.
+
+Estimation of effort: 5 story points (6 person-days)
+
+Acceptance criteria:
+1. A folder of images is processed; one failure does not stop the others.
+2. Each PDF shows the outlines, CDR interval, outcome, reason and model version.",
+US24 Offline package and profiling,Product Backlog (User Stories),"User Story, Functional, Sprint 3, Should have",Medium,,,"Type: Functional user story (Web prototype)
+
+As a screening operator (optometrist or trained health worker), I want the app to run without internet after installation, with measured speed and memory, so that it can be used in camps with poor connectivity.
+
+Estimation of effort: 5 story points (6 person-days)
+
+Acceptance criteria:
+1. Inference and the queue work with networking disabled.
+2. Warm and cold runtime and memory are reported for GPU and CPU (ONNX).",
+"US25 Ablations, error analysis and release",Product Backlog (User Stories),"User Story, Functional, Sprint 3, Must have",Important,,,"Type: Supporting user story (Evaluation)
+
+As a project evaluator, I want ablation tables, failure-case review and a frozen, repeatable release, so that each component's value is evidenced and the demo can be repeated.
+
+Estimation of effort: 8 story points (13 person-days)
+
+Acceptance criteria:
+1. Each component is compared with confidence intervals; negative results are kept.
+2. False negatives, wide and narrow intervals and camera failures are reviewed with overlays.
+3. Code, configs and model versions are frozen and the demo runs from the README.",
+"US26 Research paper, report and viva",Product Backlog (User Stories),"User Story, Functional, Sprint 3, Must have",Important,,,"Type: Supporting user story (Reporting and sustainability)
+
+As a project team, I want a submitted paper and a complete project report with individual contributions, so that the work is disseminated and each member's part is evidenced.
+
+Estimation of effort: 8 story points (11 person-days)
+
+Acceptance criteria:
+1. A paper is submitted to the chosen venue (MIUA 2027 or a MICCAI 2027 workshop) and the decision is recorded.
+2. The report follows the SRM format and is submitted in the report window.",
