@@ -35,7 +35,7 @@ This is a research prototype for an academic project, not a medical device.
 
 Step-by-step explanation of how it works (for the review panel): [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
 Design (HLD/LLD): [docs/DESIGN.md](docs/DESIGN.md). Test cases: [docs/functional_test_cases.md](docs/functional_test_cases.md).
-Data audit: [docs/data_audit.md](docs/data_audit.md).
+Data audit: [docs/data_audit.md](docs/data_audit.md). Review 1 documents (backlogs, architecture, test cases, TRL, slides): [docs/review1/](docs/review1/).
 
 ---
 
