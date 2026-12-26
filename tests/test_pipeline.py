@@ -97,3 +97,17 @@ def test_tc07_black_photo_is_unusable(data, tmp_path):
                                                 "size": 128, "crop_frac": 0.4}}, ck)
     r = Pipeline(ck, None, None, "cpu")(Image.new("RGB", (800, 600)))
     assert not r.ok and r.outcome == "unusable"
+
+
+def test_resumed_training_log_keeps_its_columns(data, tmp_path):
+    """A run cut off during the Dice-only warm-up and resumed later must still give a readable log."""
+    root, out, _, _ = data
+    run = tmp_path / "run"
+    args = ["--data", str(out), "--variant", "D", "--warmup-dice-epochs", "1", "--bs", "2", "--size", "128",
+            "--workers", "0", "--encoder", "resnet18", "--device", "cpu", "--out", str(run)]
+    train.main(args + ["--epochs", "1"])
+    (run / "done.txt").unlink()          # pretend Colab disconnected after epoch 0
+    train.main(args + ["--epochs", "3", "--resume"])
+    log = pd.read_csv(run / "log.csv")   # fails if resumed rows have more fields than the header
+    assert list(log.epoch) == [0, 1, 2]
+    assert log.notna().all().all()

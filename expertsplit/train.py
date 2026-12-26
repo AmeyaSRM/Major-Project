@@ -155,8 +155,14 @@ def main(argv=None):
     if start >= cfg.epochs:
         print("already finished:", out)
         return
-    log = open(out / "log.csv", "a" if start else "w", newline="")
-    writer = None
+    log_path = out / "log.csv"
+    old_fields = None
+    if start and log_path.exists():
+        # keep the columns of the existing log, so resumed rows line up with its header
+        with open(log_path, newline="") as f:
+            old_fields = next(csv.reader(f), None)
+    log = open(log_path, "a" if start else "w", newline="")
+    writer = csv.DictWriter(log, fieldnames=old_fields) if old_fields else None
     for ep in range(start, cfg.epochs):
         t0 = time.time()
         warm = ep < cfg.warmup_dice_epochs
@@ -171,8 +177,7 @@ def main(argv=None):
                **{f"val_{k}": round(v, 5) for k, v in va.items()}}
         if writer is None:
             writer = csv.DictWriter(log, fieldnames=list(row))
-            if start == 0:
-                writer.writeheader()
+            writer.writeheader()
         writer.writerow({k: row.get(k, "") for k in writer.fieldnames})
         log.flush()
         print(f"ep {ep:3d} train {tr['loss']:.4f} val {va['loss']:.4f} val_cdr_mae {va['cdr_mae']:.4f} ({row['time_s']}s)", flush=True)
