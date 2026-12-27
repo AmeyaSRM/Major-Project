@@ -100,7 +100,6 @@ expertsplit/locate.py               optic-disc locator (label-free crops for the
 expertsplit/summarize.py            results_summary.md for the paper and test cases
 expertsplit/inference.py            one photo -> result (used by the app)
 expertsplit/recordcheck.py          GRAPE photo/visual-field compatibility check (Sprint 2)
-app/app.py                          older Streamlit demo (same pipeline; the website replaces it)
 website/                            the Review 1 website; python website/start_review.py serves it
                                     with the photo grading built in
 expertsplit/webserver.py            the website's server: serves website/ and grades uploaded photos

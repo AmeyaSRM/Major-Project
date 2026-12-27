@@ -82,7 +82,6 @@ Major-Project/
     inference.py                  one photo -> result (used by the app and the viewer)
     recordcheck.py                GRAPE photo / visual-field pairing check (Sprint 2)
   website/                        Review 1 website with the demo built in (python website/start_review.py)
-  app/app.py                      older Streamlit demo (same pipeline)
   tools/carbon_test_run.py        CodeCarbon measurement
   tests/                          13 automatic tests on made-up photos
   docs/                           this file and the other docs (see the table above)

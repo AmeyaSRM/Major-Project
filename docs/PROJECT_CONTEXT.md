@@ -74,7 +74,7 @@ All code is on GitHub (`AmeyaSRM/Major-Project`). The main pieces:
   Dice, CDR error, global, per-camera and weighted conformal calibration, bootstrap confidence intervals.
 * **Camera test** (`run_loco.py`): train on two cameras, test on the third.
 * **Disc locator** (`locate.py`), **results report** (`summarize.py`), **RecordCheck** (`recordcheck.py`).
-* **Demo built into the Review 1 website** (`website/`, served by `expertsplit/webserver.py`), built on `inference.py`. The older Streamlit app (`app/app.py`) uses the same pipeline.
+* **Demo built into the Review 1 website** (`website/`, served by `expertsplit/webserver.py`), built on `inference.py`.
 * **Colab notebooks**: a master notebook and 14 small step notebooks (section 4).
 * **Review viewer** (`viewer.py`, notebook 9): pictures and tables of everything for the panel.
 * **Tests** (`tests/`): 13 automatic tests on made-up photos.
