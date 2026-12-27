@@ -183,12 +183,17 @@ class Project:
             py(f'expertsplit.locate train --data "{self.data}" --out "{out}" --epochs {LOCATOR_EPOCHS} {LOCATOR_ARGS}')
         if self.has_centres():
             print("Disc centres already in this session's data")
+            if not self.centres_file.exists():
+                self.save_centres()
             return
         if self.load_centres():
             return
         if not self._can_run("finding the disc centres"):
             return
         py(f'expertsplit.locate predict --data "{self.data}" --ckpt "{out}/best.pt"')
+        self.save_centres()
+
+    def save_centres(self) -> None:
         rows = []
         for man in MANIFESTS:
             f = self.data / man
