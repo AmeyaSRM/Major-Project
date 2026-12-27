@@ -179,7 +179,9 @@ def results_table(p: Project) -> pd.DataFrame:
                 for mode in ["global", "mondrian"]:
                     g = s[(s.method == "range_scaled") & (s["mode"] == mode)]
                     if len(g):
-                        cam.append({"model": MODELS[v], "camera left out": c, "calibration": mode,
+                        cfg = p.runs / f"loco_{v}" / c / "config.json"
+                        ep = json.loads(cfg.read_text()).get("epochs") if cfg.exists() else None
+                        cam.append({"model": MODELS[v], "camera left out": c, "epochs": ep, "calibration": mode,
                                     "coverage": f"{g.iloc[0].coverage:.1%}", "width": round(g.iloc[0].width, 3)})
     if cam:
         print("\nCamera test: trained on two cameras, tested on the third")

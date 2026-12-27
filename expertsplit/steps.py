@@ -31,6 +31,9 @@ MANIFESTS = {"manifest_chaksu_train.csv": 900, "manifest_chaksu_test.csv": 300,
 
 # training settings used for every model in the paper; changing them means retraining
 EPOCHS = 60
+# camera test: the full model keeps 60 epochs (two of its three cameras were already trained that way);
+# the baseline uses 40 to save free GPU time. The full model's own curves stop improving by epoch 35-40.
+LOCO_EPOCHS = {"D": 60, "A": 40}
 LOCATOR_EPOCHS = 30
 TRAIN_ARGS = "--bs 8 --accum 1 --amp --pretrained --workers 2"
 LOCATOR_ARGS = "--bs 8 --amp --pretrained"
@@ -81,19 +84,25 @@ class Project:
             self.gpu = True
             return True
         self.gpu = False
-        msg = ("No GPU in this session. Runtime > Change runtime type > T4 GPU. If T4 is already chosen, "
-               "Colab's free GPU time is probably used up for now: try again later. Nothing has been changed.")
+        msg = ("No GPU in this session, and this notebook trains a model, which needs one. "
+               "Runtime > Change runtime type > T4 GPU. If T4 is already chosen, Colab's free GPU time is "
+               "probably used up for now: try again later. Nothing has been changed.")
         if not allow_cpu:
             raise RuntimeError(msg)
-        print("No GPU in this session. Finished results will still load and show, "
-              "but any step that still needs training is skipped.")
+        print("No GPU in this session. That's fine for everything except training: finished results load, "
+              "predictions and reports run on the CPU, and any model that still needs training is skipped.")
         return False
 
-    def _can_run(self, what: str) -> bool:
+    def _can_train(self, what: str) -> bool:
+        """Training is the only thing that needs the GPU (about 17x slower on the CPU)."""
         if self.gpu is False:
-            print(f"Skipped (needs a GPU): {what}. Run it in a session with a T4 GPU.")
+            print(f"Skipped (training needs a GPU): {what}. Run it in a session with a T4 GPU.")
             return False
         return True
+
+    def _cpu_note(self, what: str, minutes: str) -> None:
+        if self.gpu is False:
+            print(f"Running {what} on the CPU, which takes {minutes}. It is saved to Drive, so it's done only once.")
 
     # ------------------------------------------------------------------ data
     @property
@@ -177,7 +186,7 @@ class Project:
         out = self.runs / "locator"
         if (out / "done.txt").exists():
             print("Locator already trained:", (out / "done.txt").read_text().strip())
-        elif not self._can_run("training the disc locator"):
+        elif not self._can_train("training the disc locator"):
             return
         else:
             py(f'expertsplit.locate train --data "{self.data}" --out "{out}" --epochs {LOCATOR_EPOCHS} {LOCATOR_ARGS}')
@@ -188,8 +197,7 @@ class Project:
             return
         if self.load_centres():
             return
-        if not self._can_run("finding the disc centres"):
-            return
+        self._cpu_note("the disc locator on all photos", "about 15 minutes")
         py(f'expertsplit.locate predict --data "{self.data}" --ckpt "{out}/best.pt"')
         self.save_centres()
 
@@ -219,7 +227,7 @@ class Project:
         if (out / "done.txt").exists():
             print(f"{MODELS[variant]} already trained:", (out / "done.txt").read_text().strip())
             return
-        if not self._can_run(f"training the {MODELS[variant]}"):
+        if not self._can_train(f"training the {MODELS[variant]}"):
             return
         n = epochs_done(out)
         print(f"Training the {MODELS[variant]}: {n} of {EPOCHS} epochs done so far")
@@ -229,7 +237,7 @@ class Project:
     def _once(self, out: Path, args: str, redo: bool) -> None:
         if out.exists() and not redo:
             print("  already done, loaded from Drive:", out.name)
-        elif self._can_run(out.name):
+        else:
             py(args)
 
     def evaluate(self, variant: str, redo: bool = False) -> None:
@@ -242,6 +250,8 @@ class Project:
             return
         ck, d = f'"{r}/best.pt"', f'"{self.data}"'
         print(f"Evaluating the {MODELS[variant]}")
+        if not (r / "preds_papila.conformal.csv").exists():
+            self._cpu_note("the evaluation", "about 2 hours per model (5 minutes on a T4)")
         self._once(r / "eval_test.json", f'expertsplit.evaluate --ckpt {ck} --data {d} --role test '
                    f'--out "{r}/eval_test.json"', redo)
         self._once(r / "preds.csv", f'expertsplit.predict --ckpt {ck} --data {d} --centre pred --tta '
@@ -259,18 +269,22 @@ class Project:
     def camera_test(self, variant: str, camera: str) -> None:
         """Leave one camera out: train on the other two cameras, test on this one."""
         d = self.runs / f"loco_{variant}" / camera
+        n_ep = LOCO_EPOCHS[variant]
         if (d / "preds.conformal.csv").exists():
             print(f"Camera test {variant} / {camera} already finished, results loaded from Drive")
         else:
             if (d / "done.txt").exists():
                 print(f"Camera test {variant} / {camera}: training finished, now predicting and calibrating")
+                self._cpu_note("the predictions for the left-out camera", "up to an hour")
             else:
-                print(f"Camera test {variant} / {camera}: {epochs_done(d)} of {EPOCHS} epochs done so far")
-            if not self._can_run(f"camera test {variant} / {camera}") or not self.need_centres():
+                print(f"Camera test {variant} / {camera}: {epochs_done(d)} of {n_ep} epochs done so far")
+                if not self._can_train(f"camera test {variant} / {camera}"):
+                    return
+            if not self.need_centres():
                 return
             py(f'expertsplit.run_loco --data "{self.data}" --variant {variant} --cameras {camera} '
                f'--out "{self.runs}/loco_{variant}" --centre pred --target-labelled {LOCO_TARGET_LABELLED} '
-               f'--epochs {EPOCHS} {TRAIN_ARGS}')
+               f'--epochs {n_ep} {TRAIN_ARGS}')
         from .run_loco import collect
         collect(self.runs / f"loco_{variant}")
 
@@ -291,13 +305,17 @@ class Project:
             print("Carbon measurement already done:")
             print(log.read_text())
             return
-        if not self._can_run("carbon measurement"):
-            return
         (self.runs / "carbon").mkdir(parents=True, exist_ok=True)
         tmp = self.work / "carbon_run"
         sh(f'rm -rf "{tmp}"')
+        extra = ""
+        if self.gpu is False:
+            # a whole epoch on the CPU takes about 17 minutes, so measure 48 photos and say so
+            extra = " --max-train 48"
+            print("No GPU: measuring one short epoch on the CPU (48 training photos). "
+                  "Note in the carbon log that this was a CPU test run.")
         cmd = (f'cd "{self.code}" && "{sys.executable}" -m expertsplit.train --data "{self.data}" --fold official '
-               f'--variant D --epochs 1 --warmup-dice-epochs 0 {TRAIN_ARGS} --out "{tmp}"')
+               f'--variant D --epochs 1 --warmup-dice-epochs 0 {TRAIN_ARGS}{extra} --out "{tmp}"')
         sh(f'cd "{self.runs}/carbon" && "{sys.executable}" "{self.code}/tools/carbon_test_run.py" --train \'{cmd}\'')
         print(log.read_text())
 
@@ -312,6 +330,8 @@ class Project:
         r = self.runs / "D_official"
         if not self.need_centres():
             return
+        if not (r / "preds_grape.csv").exists():
+            self._cpu_note("the GRAPE predictions", "about 20 minutes")
         self._once(r / "preds_grape.csv", f'expertsplit.predict --ckpt "{r}/best.pt" --data "{self.data}" '
                    f'--manifests manifest_grape.csv --centre pred --out "{r}/preds_grape.csv"', False)
         if not (r / "preds_grape.csv").exists():
@@ -350,7 +370,7 @@ class Project:
                 if (self.runs / d / "preds.conformal.csv").exists():
                     rows.append({"step": f"camera test {v}, {cam} left out", "folder": f"runs/{d}", "state": "finished"})
                 else:
-                    add(f"camera test {v}, {cam} left out", d)
+                    add(f"camera test {v}, {cam} left out", d, total=LOCO_EPOCHS[v])
         rows.append({"step": "carbon measurement", "folder": "runs/carbon",
                      "state": "finished" if (self.runs / "carbon/carbon_logs/emissions.csv").exists() else "not started"})
         rows.append({"step": "results report", "folder": "runs/results_summary.md",
