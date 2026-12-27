@@ -11,7 +11,9 @@ photo, calibrated so it holds for 90% of eyes, and turns it into a referral deci
 * **Calibrated.** Split-conformal prediction widens the band so the whole expert range falls inside
   it for 90% of eyes; a leave-one-camera-out test checks this on a camera the model never saw.
 * **Demo.** A web app: upload a photo, see the disc and cup outlines, the CDR band and the outcome
-  (refer, borderline, no referral, unusable).
+  (refer, borderline, no referral, unusable). It runs on a laptop GPU in under a second per photo.
+* **Review website.** An interactive presentation site for Review 1 (problem, data, method, results,
+  live demo), in `website/`.
 * **RecordCheck (Sprint 2).** Uses GRAPE visual-field tests to flag a photo and a field test that look
   like they belong to different eyes.
 
@@ -26,12 +28,13 @@ This is a research prototype for an academic project, not a medical device.
 3. [Run it in Colab](#3-run-it-in-colab)
 4. [What you get in Drive](#4-what-you-get-in-drive)
 5. [Run the demo on your laptop](#5-run-the-demo-on-your-laptop)
-6. [Tests](#6-tests)
-7. [Carbon measurement](#7-carbon-measurement)
-8. [Running steps by hand (command reference)](#8-running-steps-by-hand-command-reference)
-9. [Making changes](#9-making-changes)
-10. [Troubleshooting](#10-troubleshooting)
-11. [Data notes](#11-data-notes)
+6. [Review 1 website and presenting on review day](#6-review-1-website-and-presenting-on-review-day)
+7. [Tests](#7-tests)
+8. [Carbon measurement](#8-carbon-measurement)
+9. [Running steps by hand (command reference)](#9-running-steps-by-hand-command-reference)
+10. [Making changes](#10-making-changes)
+11. [Troubleshooting](#11-troubleshooting)
+12. [Data notes](#12-data-notes)
 
 **Blueprint (start here): how the project is organised, the working rules, the status of every notebook and how to add a new step:** [docs/BLUEPRINT.md](docs/BLUEPRINT.md).
 Project context, decisions, current results and the detailed Review 1 checklist: [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md).
@@ -42,8 +45,13 @@ Data audit: [docs/data_audit.md](docs/data_audit.md). Review 1 documents (backlo
 ### Status and results (27 December 2026)
 
 All training for Review 1 is done: the disc locator, the full model (D), the Dice-only baseline (A)
-and the full model's camera test for all three cameras. Still to do: one carbon run on a T4 (about
-2 minutes), the review viewer and the laptop demo with its manual test cases, then the Review 1
+and the full model's camera test for all three cameras. The demo app runs on the laptop (Windows,
+RTX 3050, conda environment `expertsplit`): on 27 December it found the disc, drew the five heads'
+outlines and gave a calibrated interval in about 0.8 seconds per photo, against a 5-second target.
+The interactive Review 1 website is in `website/` (section 6).
+
+Still to do before 9 January: one carbon run on a T4 (about 2 minutes; Drive has only the CPU test
+row so far), the manual test cases in the app (TC12 to TC23), screenshots, and filling in the Review 1
 documents. The baseline's camera tests (about 3 hours on a T4) are for the paper only.
 
 Chákṣu official test set (336 photos), calibrated to cover all five experts on 90% of photos:
@@ -93,6 +101,8 @@ expertsplit/summarize.py            results_summary.md for the paper and test ca
 expertsplit/inference.py            one photo -> result (used by the app)
 expertsplit/recordcheck.py          GRAPE photo/visual-field compatibility check (Sprint 2)
 app/app.py                          Streamlit demo
+website/                            interactive Review 1 presentation site (open index.html, or
+                                    python website/start_review.py to start it with the demo app)
 tools/carbon_test_run.py            CodeCarbon measurement
 tests/                              automated tests on synthetic photos (no patient data needed)
 docs/                               walkthrough, design, test cases, data audit
@@ -229,23 +239,34 @@ Major Project 27/ExpertSplit/
 
 ## 5. Run the demo on your laptop
 
-**One-time setup (Windows, NVIDIA GPU such as an RTX 3050).** Install Python 3.11 from python.org
-(tick "Add python.exe to PATH") and Git. Then in PowerShell:
+**One-time setup (Windows, NVIDIA GPU such as an RTX 3050).** Install Git and either Anaconda or
+Miniconda (what this laptop uses) or Python 3.11 from python.org. Then in PowerShell, one line at a time:
 
 ```
 git clone https://github.com/AmeyaSRM/Major-Project.git
 cd Major-Project
-py -3.11 -m venv .venv
-.venv\Scripts\activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
-pip install -r requirements.txt
+conda create -n expertsplit python=3.11 -y
+conda activate expertsplit
+python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+python -m pip install -r requirements.txt
 python -c "import torch; print(torch.cuda.is_available())"
 ```
 
-(No NVIDIA GPU? Use `pip install torch torchvision` instead; the demo also runs on CPU, more slowly.)
+The last line should print `True`. If it prints `False`, the demo still works on the CPU, more slowly.
 
-**Get the trained files.** From `Major Project 27/ExpertSplit/runs/` in Drive, download these into
-the same folders inside `Major-Project`:
+* If `conda activate` gives an error in PowerShell, run `conda init powershell` once, then close and
+  reopen PowerShell.
+* Use `python -m pip`, not plain `pip`: plain `pip` breaks when the Windows user folder has a space in
+  its name.
+* Keep each command on one line when you paste it. If PowerShell splits the torch line before the web
+  address, run it as two lines: `$u = "https://download.pytorch.org/whl/cu124"` and then
+  `python -m pip install torch torchvision --index-url $u`.
+* Without conda: `py -3.11 -m venv .venv`, then `.venv\Scripts\activate`, and the same `python -m pip`
+  lines. Use `.venv\Scripts\activate` wherever this README says `conda activate expertsplit`.
+
+**Get the trained files.** From `Major Project 27/ExpertSplit/runs/` in Drive, download these three
+files and put them in the same folders inside `Major-Project` (make the folders with
+`mkdir runs\D_official` and `mkdir runs\locator`; both models are called `best.pt`, so keep them apart):
 
 ```
 runs/D_official/best.pt
@@ -256,21 +277,76 @@ runs/locator/best.pt
 **Start the demo.**
 
 ```
-.venv\Scripts\activate
-streamlit run app/app.py -- --ckpt runs/D_official/best.pt --locator runs/locator/best.pt --calibration runs/D_official/calibration.json
+cd Major-Project
+conda activate expertsplit
+streamlit run app/app.py
 ```
 
-A browser tab opens. Upload a fundus photo (for example one from the Chákṣu test split or PAPILA).
-You'll see the five heads' disc (green) and cup (blue) outlines, the CDR band, the calibrated
-interval and the outcome. "Place the disc centre by hand" in the sidebar is there for photos where
-the automatic disc finder misses. The RecordCheck preview sits behind a sidebar checkbox.
+The app looks for the three files in exactly those folders, so no extra options are needed. (To use
+other files, add them after `--`, for example
+`streamlit run app/app.py -- --ckpt runs/D_official/best.pt`.) The first start takes up to a couple of
+minutes while PyTorch loads; then a browser tab opens at http://localhost:8501.
+
+Upload a fundus photo. You'll see the five heads' disc (green) and cup (blue) outlines, the per-head
+CDRs, the CDR band, the calibrated interval, the outcome and the analysis time. "Place the disc centre
+by hand" in the sidebar is there for photos where the automatic disc finder misses; untick it for
+normal photos. The camera box in the sidebar switches to that camera's own calibration (used only when
+the camera had at least 50 calibration photos). The RecordCheck preview sits behind a sidebar checkbox.
+
+**Which photos to use.** Use clean photos: the Chákṣu test photos in `data/chaksu/` inside
+`expertsplit-data.zip`, or PAPILA's plain photos. Don't use PAPILA's images with "cont" in the name:
+they already have expert outlines drawn on them. Almost every Chákṣu test photo comes out
+"borderline: review"; `test_Forus_107`, `test_Forus_118` and `test_Remidio_img_3800` come out
+"no referral"; no test photo reaches "refer" (see [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), section 7.4).
 
 Outcome rule: **refer** if the whole interval is at or above CDR 0.6, **no referral** if it is all
 below 0.6, **borderline: review** if it crosses 0.6, **unusable** if the photo is blank or no disc is found.
 
-To update the code later: `git pull` in the `Major-Project` folder.
+**Later updates.** In the `Major-Project` folder: `conda activate expertsplit`, then `git pull`. If a
+model was retrained, download its new `best.pt` and `calibration.json` into the same folders. The setup
+above is done only once.
 
-## 6. Tests
+## 6. Review 1 website and presenting on review day
+
+`website/` is an interactive presentation site for Review 1. It runs offline with no extra installs
+(plain HTML, CSS and JavaScript) and has 13 sections: the problem (a cup-to-disc ratio slider), expert
+disagreement (five experts' cup outlines you can switch on and off), objectives, data and splits,
+the method in six clickable steps with the model diagram, the referral rule (set five head CDRs and the
+widening factor and see the outcome), calibration (a coverage simulation), the results with charts
+(Chákṣu test, unseen camera, PAPILA, which claims hold), the live demo (shows whether the app is
+running, opens it or shows it inside the page, plus a tick-list for the demo order), the Sprint 1
+deliverables, limits and the roadmap, and a closing slide.
+
+**Start it together with the demo app (one command):**
+
+```
+cd Major-Project
+conda activate expertsplit
+python website/start_review.py
+```
+
+This starts the Streamlit app in the background, serves the website at http://localhost:8000 and opens
+it in the browser. Leave the PowerShell window open; press Ctrl+C there to stop both.
+`python website/start_review.py --no-app` serves only the website. Without any command, double-clicking
+`website/index.html` also opens the site (everything works except showing the app inside the page;
+use "Open the app in a new tab" instead).
+
+**Presenting.**
+
+* Press **P** for present mode (one section per screen) and **F** for full screen. **→** / **←** (or
+  Page Down / Page Up, which most clickers send) move between sections; **Esc** leaves present mode.
+* On the Live demo section, the dot turns green when the app is running. "Open the app in a new tab"
+  is the safest way to demo; "Show it here" puts the app inside the page.
+* Before the panel arrives: start everything, upload one photo once so the model is warmed up, and put
+  3 or 4 clean test photos (including `test_Forus_107`) in a folder on the desktop.
+* If the app fails on the day, the website still shows every result; keep app screenshots in the slides
+  as a backup. The master notebook's Part 9 can also run the same demo in Colab on the CPU.
+
+**Changing it.** All numbers on the Results section are in `website/data.js`; all colours and fonts
+are in `website/theme.css` (one place to change the look). The other files are `index.html` (the text
+of each section), `style.css` (layout) and `app.js` (the interactive parts).
+
+## 7. Tests
 
 ```
 python -m pytest -q tests
@@ -281,7 +357,7 @@ CDR accuracy, mask alignment, output size, PAPILA contours, the full train → p
 app chain, unusable photos, resuming an interrupted training (also from a CPU checkpoint on a GPU), conformal coverage, and leaving impossible expert CDRs out of the reference. The master notebook runs them too (Part 2).
 The manual demo checks are listed in [docs/functional_test_cases.md](docs/functional_test_cases.md).
 
-## 7. Carbon measurement
+## 8. Carbon measurement
 
 The master notebook does this in Part 8 (or `notebooks/steps/8_carbon_measurement`). To measure on your laptop instead:
 
@@ -293,7 +369,7 @@ python tools/carbon_test_run.py --train "python -m expertsplit.train --data data
 
 Results go to `carbon_logs/emissions.csv` (duration, energy, kg CO₂-eq).
 
-## 8. Running steps by hand (command reference)
+## 9. Running steps by hand (command reference)
 
 Everything the notebooks do can be run from a terminal in the repository folder. With the small
 dataset unpacked to `data/`:
@@ -332,7 +408,7 @@ with `calibrate --trim`.
 On a 4 GB GPU, if you see "CUDA out of memory", add `--size 384`, or `--bs 2 --accum 4`, or
 `--encoder resnet18`. On Windows, if the data loader hangs, add `--workers 0`.
 
-## 9. Making changes
+## 10. Making changes
 
 * A new step follows the recipe in [docs/BLUEPRINT.md](docs/BLUEPRINT.md) section 8: a function in
   `expertsplit/steps.py` that checks Drive first, its own notebook in `notebooks/steps/`, a Part in the
@@ -341,7 +417,7 @@ On a 4 GB GPU, if you see "CUDA out of memory", add `--size 384`, or `--bs 2 --a
   and push to this repository. The notebooks always pull the latest code from GitHub when they start.
 * Run `python -m pytest -q tests` before pushing.
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -352,8 +428,13 @@ On a 4 GB GPU, if you see "CUDA out of memory", add `--size 384`, or `--bs 2 --a
 | `FileNotFoundError` for the Drive folder | Check the folder name and location, and the `DRIVE_FOLDER` line |
 | Demo says weights not found | Check the three downloaded files are in `runs/...` exactly as listed |
 | Demo crop misses the disc | Tick "Place the disc centre by hand" and move the sliders |
+| `pip` fails with "Fatal error in launcher" on Windows | Use `python -m pip ...` (plain `pip` breaks when the user folder name has a space) |
+| A pasted command breaks across two lines, or Windows asks "How do you want to open this file?" | Press Esc, stop the app with Ctrl+C, and run the short command `streamlit run app/app.py` |
+| App page stays blank at first | The first start loads PyTorch and takes up to a couple of minutes; if it stays blank, check the PowerShell window for red error text |
+| Review website says the app isn't running | Start it (`streamlit run app/app.py` or `python website/start_review.py`), then press "Check again" |
+| Port 8000 already in use | `python website/start_review.py --port 8080` |
 
-## 11. Data notes
+## 12. Data notes
 
 * Chákṣu is streamed from its zips: photos are cropped to the field of view and resized to 1280 px;
   masks get the same crop with nearest-neighbour resizing. Each expert's reference CDR is measured
