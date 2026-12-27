@@ -112,31 +112,47 @@ Every step first looks in `Major Project 27/ExpertSplit/runs/`:
 So after a disconnect, just open the same notebook again and Run all. The things that take long, and
 are each done only once, are:
 
-| Step | Saved in Drive | Time on a T4 |
-|---|---|---|
-| Small dataset | `expertsplit-data.zip` | about 1 hour (no GPU needed) |
-| Disc locator | `runs/locator/best.pt` | about 30 minutes |
-| Disc centres for every photo | `runs/locator/centres.csv` | about 3 minutes |
-| Full model D | `runs/D_official/best.pt` | about 70 minutes |
-| Baseline A | `runs/A_official/best.pt` | about 70 minutes |
-| Evaluation, predictions, calibration | `runs/<model>_official/*.json, *.csv` | about 5 minutes per model |
-| Camera test, Bosch or Forus left out | `runs/loco_<model>/<camera>/` | about 75 minutes each |
-| Camera test, Remidio left out | `runs/loco_<model>/Remidio/` | about 25 minutes |
-| Carbon measurement | `runs/carbon/carbon_logs/emissions.csv` | about 3 minutes |
+| Step | Saved in Drive | Needs | Time |
+|---|---|---|---|
+| Small dataset | `expertsplit-data.zip` | CPU | about 1 hour (done) |
+| Disc locator | `runs/locator/best.pt` | T4 | about 30 minutes (done) |
+| Disc centres for every photo | `runs/locator/centres.csv` | CPU or T4 | about 15 minutes on the CPU |
+| Full model D | `runs/D_official/best.pt` | T4 | about 70 minutes (done) |
+| Baseline A | `runs/A_official/best.pt` | T4 | about 70 minutes (done) |
+| Evaluation, predictions, calibration | `runs/<model>_official/*.json, *.csv` | CPU or T4 | 5 minutes on a T4, about 2 hours on the CPU (done) |
+| Camera test, full model D (60 epochs) | `runs/loco_D/<camera>/` | T4 | Bosch and Forus about 75 minutes each (done), Remidio about 25 minutes |
+| Camera test, baseline A (40 epochs) | `runs/loco_A/<camera>/` | T4 | Bosch and Forus about 50 minutes each, Remidio about 15 minutes (paper only) |
+| Carbon measurement | `runs/carbon/carbon_logs/emissions.csv` | CPU or T4 | a few minutes |
+| Results report, review viewer, demo | read only | CPU | a few minutes |
 
-Without a GPU, one epoch takes about 17 minutes instead of about one, so the step notebooks stop at the
-start if Colab gives no GPU. The master notebook and the viewer still run without one: they load and
-show what's saved and skip any training.
+### Saving free GPU time
+
+Colab's free T4 time is limited, so **only training uses the GPU**. Without a GPU one training epoch
+takes about 17 minutes instead of about one, so the notebooks that train (3, 4 and the six camera
+tests) stop straight away when Colab gives no GPU. Everything else, including the master notebook,
+runs on a normal CPU session (Runtime > Change runtime type > CPU): it loads what's finished, runs
+predictions and reports on the CPU, and skips any training that's still missing.
+
+With what's already in Drive, the only T4 time still needed is:
+
+* **for Review 1:** the full model's camera test with Remidio left out, about 25 minutes;
+* **for the paper:** the baseline's three camera tests, about 2 hours in total, each well inside one
+  free session (the longest is about 50 minutes).
+
+The baseline's camera test uses 40 epochs instead of 60. The full model's curves stop improving by
+epoch 35 to 40, so this costs the baseline almost nothing; the results table lists the epochs so it
+can be reported in the paper.
 
 ### Which notebook to open
 
 Open any notebook straight from GitHub: in Colab, File > Open notebook > GitHub > `AmeyaSRM/Major-Project`,
-or use the *Open in Colab* button at the top of each notebook. Then Runtime > Change runtime type >
-**T4 GPU**, and Runtime > **Run all**.
+or use the *Open in Colab* button at the top of each notebook. Pick the runtime (Runtime > Change
+runtime type): **T4 GPU** for notebooks 3, 4 and the camera tests, **CPU** for all the others. Then
+Runtime > **Run all**.
 
 | Notebook | When to use it |
 |---|---|
-| `notebooks/ExpertSplit_Colab.ipynb` | The master notebook. Runs every step in order and finishes by loading the trained model and showing the results. Once everything is trained, a Run all takes a few minutes and is what to open for the review demo |
+| `notebooks/ExpertSplit_Colab.ipynb` | The master notebook. Runs every step in order and finishes by loading the trained model and showing the results. Runs on the CPU; once everything is trained, a Run all takes a few minutes and is what to open for the review demo. By default it runs only the full model's camera test (`CAMERA_TEST_MODELS = ['D']`) |
 | `notebooks/steps/1_build_dataset` | Only if the dataset zip has to be rebuilt (already done) |
 | `notebooks/steps/2_disc_locator` | Disc locator and disc centres |
 | `notebooks/steps/3_train_full_model_D` | Full model |
@@ -303,7 +319,7 @@ On a 4 GB GPU, if you see "CUDA out of memory", add `--size 384`, or `--bs 2 --a
 
 | Problem | Fix |
 |---|---|
-| Notebook says "No GPU in this session" | Runtime > Change runtime type > T4 GPU. If T4 is already chosen, the free GPU time is used up for now; try again later |
+| Notebook says "No GPU in this session, and this notebook trains a model" | Runtime > Change runtime type > T4 GPU. If T4 is already chosen, the free GPU time is used up for now; try again later. Notebooks that don't train run fine on the CPU |
 | Building the dataset stops with "Not saving: … missing" | A dataset step didn't finish; run `1_build_dataset` again |
 | Colab disconnected mid-training | Open the same notebook again and Run all; training resumes from the last saved epoch |
 | A step keeps getting cut off | Run it from its own notebook in `notebooks/steps/` instead of the master notebook |
