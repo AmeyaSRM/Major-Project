@@ -1,6 +1,6 @@
 # ExpertSplit: project context, decisions and next steps
 
-Last updated 27 December 2026. This file keeps track of where the project stands, what was decided
+Last updated 27 December 2026 (afternoon, after the last training runs). This file keeps track of where the project stands, what was decided
 and why, and what's left, so anyone picking it up (or me after a break) knows the whole story.
 The how-to for running things is in the [README](../README.md), and the rules and status of every step are in [BLUEPRINT.md](BLUEPRINT.md); this file is the why and the plan.
 
@@ -97,69 +97,105 @@ All code is on GitHub (`AmeyaSRM/Major-Project`). The main pieces:
 
 ## 5. What's trained and saved in Drive (`Major Project 27/ExpertSplit/`)
 
-| Item | State on 27 Dec |
+| Item | State on 27 Dec (afternoon) |
 |---|---|
 | `expertsplit-data.zip` | done |
-| `runs/locator/` (disc locator) | done (centre error about 0.01 disc diameters) |
-| `runs/locator/centres.csv` | made automatically by the next notebook that needs it (about 15 minutes on the CPU) |
+| `runs/locator/` and `centres.csv` | done (centre error about 0.01 disc diameters) |
 | `runs/D_official/` (full model) | trained 60 epochs, evaluated, calibrated, PAPILA checked |
 | `runs/A_official/` (baseline) | trained 60 epochs, evaluated, calibrated, PAPILA checked |
-| `runs/loco_D/Bosch`, `runs/loco_D/Forus` | done |
-| `runs/loco_D/Remidio` | 3 of 60 epochs (continues from there) |
-| `runs/loco_A/` | not started (paper only) |
-| `runs/carbon/` | not done yet |
-| `runs/results_summary.md` | not made yet |
+| `runs/loco_D/` Bosch, Forus, Remidio | all three done |
+| `runs/loco_A/` | not started (paper only, about 3 hours on a T4) |
+| `runs/carbon/` | CPU test row only; the T4 row (about 2 minutes) is still to do |
+| `runs/results_summary.md` | written; run the report again once to pick up the fixed width column |
 
-The old result tables were made before the broken annotations were left out. The next Run all of the
-master notebook (or notebook 5) remakes them automatically on the CPU; the models themselves are kept.
+All the trained models in Drive are good and are kept. The result tables refresh by themselves on the
+next CPU run of the master notebook (seconds, no training).
 
-## 6. Results so far (Chákṣu official test set, 336 photos)
-
-Numbers with the broken annotations left out (checked on 27 Dec from the saved predictions):
+## 6. Results (Chákṣu official test set, 336 photos)
 
 | | Full model D | Baseline A |
 |---|---|---|
 | Coverage of the full five-expert range (target 90%) | **90.5%** (95% CI 86.9 to 93.8) | 89.0% |
 | Average interval width (CDR) | 0.365 | 0.350 |
 | Coverage before calibration | 77.4% | 0.6% |
-| Heads' spread follows the experts' disagreement (Spearman rho) | 0.35 | 0.22 |
+| Heads' spread follows the experts' disagreement (Spearman rho) | **0.39** | 0.24 |
 | Disc / cup Dice | 0.965 / 0.873 | 0.966 / 0.874 |
-| CDR error vs the experts' average | 0.064 | 0.063 |
+| CDR error vs the experts' average | 0.031 | 0.031 |
+| PAPILA coverage (other hospital) | 69.3% | 68.0% |
 
-(Dice, CDR error and rho are from before the cleaning; they'll be updated when the evaluation is remade.)
+Full model, more detail:
 
-* By camera (D): Remidio 91.3%, Bosch 90.2%, Forus 83.9%.
+* By camera: Remidio 91.3%, Bosch 90.2%, Forus 83.9%.
 * Middle-three-experts range instead of all five: 91.7% coverage at width 0.247.
-* **Camera test** (D, trained on two cameras): Bosch left out 84.0%, Forus left out 73.6%. Using 20
-  patients of the new camera to recalibrate brings Forus to 88.7%, but the interval doubles to 0.68.
-* **PAPILA** (other hospital): 69.3%. 41 of 488 photos had no disc found and count as misses, and
-  the model reads PAPILA CDRs about 0.1 higher than its experts.
+* **Camera test** (trained on two cameras, calibrated on photos of those two, tested on the third):
 
-What this means, honestly:
+  | Camera left out | Coverage | Width | With 20 patients of the new camera for recalibration |
+  |---|---|---|---|
+  | Bosch | 84.0% | 0.39 | 81.6%, width 0.35 |
+  | Forus | 73.6% | 0.37 | 88.7%, width 0.68 |
+  | Remidio | 98.6% | 0.61 | 96.7%, width 0.49 |
 
-* The main claim works: the calibrated range covers all five experts on 90.5% of test photos.
-* D is not narrower than A, so the paper's original "at least 10% narrower at the same coverage" goal
-  isn't met. D's real advantages are that its band covers 77% of photos even before calibration
-  (A's raw band covers almost none) and that its heads disagree where the doctors disagree.
-* A new camera or a new hospital drops coverage, as expected; this is the motivation for Sprint 2.
-* In the demo almost every photo comes out **borderline: review** (329 of 336 test photos; 7 are
-  "no referral", none "refer"), because a range covering five experts is about 0.37 wide and most
-  CDRs sit near 0.6. That is the honest output of the method, so it should be said in the review
-  rather than hidden. See section 7.4 for how to show the other outcomes.
+  The Remidio result is high only because the interval is very wide: with Remidio left out, there are
+  just 54 calibration photos (from Bosch and Forus), and they gave a large widening factor. Two of the
+  1,074 Remidio photos had no disc found; they count as misses and are left out of the width.
+* **PAPILA:** 69.3% coverage, width 0.48. 41 of 488 photos had no disc found (no interval, counted as
+  misses); on the photos that did get an interval, coverage is 75.6%. The model reads PAPILA CDRs about
+  0.1 higher than its two experts.
+* **Demo outcomes:** 329 of 336 test photos come out borderline, 7 no referral, none refer.
+
+### Which claims hold, and how to word them
+
+| Claim | Holds? | How to say it |
+|---|---|---|
+| A calibrated CDR range that covers all five experts on 90% of photos | **Yes** (90.5%, CI 86.9 to 93.8) | "On the Chákṣu test set, the calibrated range contained every expert's CDR on 90.5% of photos, matching the 90% target." |
+| Five expert heads capture where doctors disagree | **Yes**, moderately | "The spread of the five heads correlates with the spread of the five experts (rho 0.39, against 0.24 for the Dice-only baseline)." |
+| Training for the range (CDR + coverage losses) makes the band meaningful by itself | **Yes** | "Before any calibration, the full model's band already covered 77% of photos; the baseline's covered under 1%." |
+| The range-coverage loss gives narrower intervals than the baseline | **No** | Drop the "10% narrower" claim. Say: "After calibration both reach about 90% at similar width (0.365 vs 0.350)." |
+| It holds on a camera it never saw | **Partly** | "Coverage drops on an unseen camera (84% Bosch, 74% Forus); recalibrating with 20 patients of the new camera restores it but widens the interval. Camera shift is the main open problem." |
+| It holds on another hospital (PAPILA) | **No, not yet** | "On PAPILA coverage was 69%, mainly from missed discs and a systematic overestimate; this is Sprint 2 work." |
+| It supports referral decisions | **Not yet** | "A range that covers five experts is about 0.37 wide, so most photos are flagged for review rather than decided automatically." |
+
+The novelty is the method and framing: predicting each expert separately, turning the heads into a
+range, and calibrating it to cover the whole expert range rather than one consensus answer. The
+results support that core idea for Review 1 (TRL 3: works end to end and is tested on real data).
+What they don't support yet is a width advantage from the new losses or robustness to new cameras
+and hospitals; those are exactly the Sprint 2 experiments, so say so plainly rather than overclaim.
+
+### Review 1 status
+
+Done:
+
+* Data preparation, splits, the five-head model, the disc locator, CDR band, calibration and referral
+  rule (US02 to US10), with 13 automatic tests.
+* Both models trained and evaluated; the full model's camera test for all three cameras; PAPILA check.
+* The demo app, the review viewer, the master and step notebooks, all on GitHub.
+* The Review 1 documents drafted (`docs/review1/`).
+
+Still to do before 9 January:
+
+* T4: the carbon notebook once (about 2 minutes) for the T4 row (US11).
+* CPU: the master notebook once more, to refresh the tables and the report.
+* Laptop: set up, download the three demo files, run the app, do the manual test cases (TC12 to TC23).
+* Screenshots, then fill the documents: results, test results, carbon row, TRL level, names, register
+  numbers, signatures, Planner and OneNote.
+* Update the Review 1 documents' notebook references to the master and step notebooks.
+
+In short: the technical work for Review 1 is done; what's left is the laptop demo, the test-case
+sheet, screenshots and filling in the documents.
 
 ## 7. Next steps for Review 1 (9 January 2027)
 
-### 7.1 Colab (about 30 minutes of T4 time in total)
+### 7.1 Colab (about 2 minutes of T4 time left)
 
 Open each notebook from GitHub (File > Open notebook > GitHub > `AmeyaSRM/Major-Project`) and choose the
 runtime before Run all.
 
-1. `notebooks/steps/6_camera_test_D_Remidio`, **T4 GPU**, about 25 minutes. It first makes the disc
-   centres file if it isn't there yet.
-2. `notebooks/steps/8_carbon_measurement`, **T4 GPU**, about 2 minutes. This gives the carbon row to report.
-3. `notebooks/ExpertSplit_Colab.ipynb` (master), **CPU**. It loads everything, remakes the result
-   tables with the cleaned reference, writes `results_summary.md`, and shows all the pictures.
-   The two evaluations take about 10 to 20 minutes each on the CPU, once.
+1. ~~`notebooks/steps/6_camera_test_D_Remidio`~~ done on 27 Dec.
+2. `notebooks/steps/8_carbon_measurement`, **T4 GPU**, about 2 minutes. This gives the carbon row to
+   report (the CPU run only made a test row).
+3. `notebooks/ExpertSplit_Colab.ipynb` (master), **CPU**. It refreshes the result tables, writes
+   `results_summary.md`, and shows all the pictures. The upload box at the end only opens when you set
+   `TRY_UPLOAD = True` and run that cell, so Run all doesn't stop there any more.
 4. `notebooks/steps/9_review_viewer`, **CPU**, whenever you want to look at the results again.
 
 If any notebook says "No GPU in this session, and this notebook trains a model", the free T4 time is
@@ -281,6 +317,8 @@ Also planned for Sprint 2, from what we found:
 
 * Retrain D and A without the broken annotations (about 70 minutes each on a T4), then redo the
   camera tests (about 6 hours on a T4 in total, one notebook at a time).
+* Camera test with too few calibration photos (Remidio left out: 54) gives very wide intervals; try
+  calibrating with a small number of the new camera's photos, or the weighted method with a cap.
 * The baseline's three camera tests (about 3 hours on a T4).
 * Why coverage drops on Forus and on PAPILA (camera colour, disc size), and whether the weighted
   calibration helps once it has enough photos.

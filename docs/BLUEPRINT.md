@@ -16,7 +16,7 @@ The other documents, so nothing is written twice:
 | [docs/functional_test_cases.md](functional_test_cases.md), [docs/data_audit.md](data_audit.md) | Test cases, data audit |
 | [docs/review1/](review1/) | The Review 1 documents |
 
-Status in this file is as of **27 December 2026**.
+Status in this file is as of **27 December 2026, afternoon** (after the last training runs).
 
 ---
 
@@ -130,23 +130,24 @@ pick the runtime first (Runtime > Change runtime type).
 | 2 | `steps/2_disc_locator` | Trains the disc locator; finds the disc in every photo | T4 to train, CPU for centres | 30 min / 15 min | 1 | **done**; `centres.csv` is made by the next notebook that needs it |
 | 3 | `steps/3_train_full_model_D` | Trains the full model (60 epochs) | T4 | about 70 min | 1 | **done** |
 | 4 | `steps/4_train_baseline_A` | Trains the Dice-only baseline (60 epochs) | T4 | about 70 min | 1 | **done** |
-| 5 | `steps/5_evaluate_models` | Test scores, predictions, calibration, PAPILA | CPU | 10 to 20 min per model on the CPU | 2, 3, 4 | **needs a CPU rerun** (tables remade with the cleaned reference) |
-| 6 | `steps/6_camera_test_D_Bosch` | Camera test, full model, Bosch left out | T4 | about 75 min | 2 | **done** (table remade on the CPU at the next run) |
-| 6 | `steps/6_camera_test_D_Forus` | Camera test, full model, Forus left out | T4 | about 75 min | 2 | **done** (table remade on the CPU at the next run) |
-| 6 | `steps/6_camera_test_D_Remidio` | Camera test, full model, Remidio left out | T4 | about 25 min | 2 | **to do on a T4** (3 of 60 epochs saved) |
+| 5 | `steps/5_evaluate_models` | Test scores, predictions, calibration, PAPILA | CPU | 10 to 20 min per model on the CPU | 2, 3, 4 | **done** (its tables refresh by themselves at the next CPU run, in seconds) |
+| 6 | `steps/6_camera_test_D_Bosch` | Camera test, full model, Bosch left out | T4 | about 75 min | 2 | **done** |
+| 6 | `steps/6_camera_test_D_Forus` | Camera test, full model, Forus left out | T4 | about 75 min | 2 | **done** |
+| 6 | `steps/6_camera_test_D_Remidio` | Camera test, full model, Remidio left out | T4 | about 25 min | 2 | **done** (27 Dec) |
 | 6 | `steps/6_camera_test_A_Bosch` | Camera test, baseline, Bosch left out | T4 | about 75 min | 2 | to do, **paper only** |
 | 6 | `steps/6_camera_test_A_Forus` | Camera test, baseline, Forus left out | T4 | about 75 min | 2 | to do, **paper only** |
 | 6 | `steps/6_camera_test_A_Remidio` | Camera test, baseline, Remidio left out | T4 | about 25 min | 2 | to do, **paper only** |
-| 7 | `steps/7_results_report` | Writes `results_summary.md` | CPU | under a minute | any | **to do** (after 5 and 6) |
-| 8 | `steps/8_carbon_measurement` | CO₂ of one training epoch | T4 (CPU only as a test) | about 2 min | 1 | **to do on a T4** |
+| 7 | `steps/7_results_report` | Writes `results_summary.md` | CPU | under a minute | any | **done**; run again once to pick up the fixed width column |
+| 8 | `steps/8_carbon_measurement` | CO₂ of one training epoch | T4 (CPU only as a test) | about 2 min | 1 | CPU test row done; **the T4 row is still to do** |
 | 9 | `steps/9_review_viewer` | Data, curves, results, the model on test photos | CPU | a few minutes | any | ready, run any time |
 | – | `ExpertSplit_Colab.ipynb` (master) | Everything in order, then the demo and the viewer | CPU | a few minutes once trained | – | ready |
 
 **Run order from here (Review 1):**
 
-1. T4: `6_camera_test_D_Remidio` (25 min), then `8_carbon_measurement` (2 min).
-2. CPU: the master notebook. It remakes the result tables, writes the report and shows everything.
-3. Download `calibration.json` again for the laptop (it's remade in step 2), plus the two `best.pt` files.
+1. T4: `8_carbon_measurement` (about 2 minutes), for the carbon figure to report.
+2. CPU: the master notebook. It refreshes the result tables, writes the report and shows everything.
+   The upload box at the end only opens if you set `TRY_UPLOAD = True`, so Run all no longer stops there.
+3. Download the three demo files for the laptop (`calibration.json` was remade on 27 Dec).
 4. Laptop: the demo and the manual test cases (section 6).
 
 **Run order for a full rebuild from nothing** (for example on a new account): 1 → 2 → 3 and 4 in any
@@ -155,26 +156,30 @@ don't depend on each other, so they can run in separate sessions; on a free acco
 allows one GPU session at a time, so in practice one after another (or one on a friend's account
 using the shared folder, see the README).
 
-T4 time still needed: about 30 minutes for Review 1, plus about 3 hours for the baseline's camera
-test (paper only).
+T4 time still needed: about 2 minutes for Review 1 (carbon), plus about 3 hours for the baseline's
+camera test (paper only).
 
 ## 5. Current results in one line each
 
-(Chákṣu official test set, 336 photos; details and caveats in PROJECT_CONTEXT.md section 6.)
+(Chákṣu official test set, 336 photos, unless said otherwise; details, caveats and how to word them
+in PROJECT_CONTEXT.md section 6.)
 
 * Full model: covers all five experts on **90.5%** of photos (target 90%), interval width 0.365.
-* Baseline: 89.0%, width 0.350. The full model is not narrower; it covers 77% before calibration
-  (baseline almost none) and its heads follow the doctors' disagreement better (0.35 vs 0.22).
-* Segmentation: disc Dice 0.965, cup Dice 0.873.
-* Camera left out: 84% (Bosch), 74% (Forus). PAPILA (other hospital): 69%.
+* Baseline: 89.0%, width 0.350. The full model is not narrower. Its band covers 77% before calibration
+  (the baseline's almost none), and its heads follow the doctors' disagreement better (rho 0.39 vs 0.24).
+* Segmentation: disc Dice 0.965, cup Dice 0.873. CDR error against the experts' average: 0.031.
+* Camera left out (global calibration): Bosch 84.0% (width 0.39), Forus 73.6% (0.37), Remidio 98.6%
+  but very wide (0.61), because only 54 calibration photos from the other two cameras were available.
+* PAPILA (other hospital): 69.3% (41 of 488 photos had no disc found; 75.6% of the rest), width 0.48.
 * Demo outcomes on the test set: 329 borderline, 7 no referral, 0 refer.
 
 ## 6. Review 1 checklist (9 January 2027)
 
 Full details, commands and the list of "no referral" photos are in PROJECT_CONTEXT.md section 7.
 
-- [ ] T4: `6_camera_test_D_Remidio` and `8_carbon_measurement`
-- [ ] CPU: master notebook (result tables remade, report written)
+- [x] T4: `6_camera_test_D_Remidio`
+- [ ] T4: `8_carbon_measurement` (the CPU test row exists; the T4 row is the one to report)
+- [ ] CPU: master notebook once more (tables refresh with the fixed width column, report rewritten)
 - [ ] Laptop set-up (README section 5), download the three demo files, `git pull`
 - [ ] Run the app: `streamlit run app/app.py -- --ckpt runs/D_official/best.pt --locator runs/locator/best.pt --calibration runs/D_official/calibration.json`
 - [ ] Manual test cases TC12 to TC23 in `07_Functional_Test_Cases.xlsx` (TC16 "refer" isn't reached
