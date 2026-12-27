@@ -36,6 +36,7 @@ class Result:
     outcome: str = ""
     centre_source: str = ""
     disc_found: bool = True
+    box: tuple = ()                                # crop box on the 1280 px photo
     seconds: float = 0.0
 
 
@@ -96,7 +97,8 @@ class Pipeline:
         else:
             cx, cy, src = centre[0], centre[1], "manual"
         side = self.cfg["crop_frac"] * C.OUT_SIZE
-        crop = img.crop(tuple(int(round(v)) for v in (cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2)))
+        box = tuple(int(round(v)) for v in (cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2))
+        crop = img.crop(box)
         crop = crop.resize((self.cfg["size"], self.cfg["size"]), Image.BILINEAR)
         x = self._tensor(crop)
         o = self.model(x)
@@ -105,7 +107,7 @@ class Pipeline:
         pcup = ((o["p_cup"] + torch.flip(o2["p_cup"], dims=[-1])) / 2)[0]
         cdr = hard_vcdr((pdisc > 0.5).float(), (pcup > 0.5).float()).cpu().numpy()
         r = Result(True, crop=np.asarray(crop), p_disc=pdisc.cpu().numpy(), p_cup=pcup.cpu().numpy(),
-                   head_cdr=[float(c) for c in cdr], centre_source=src)
+                   head_cdr=[float(c) for c in cdr], centre_source=src, box=box)
         if np.all(~np.isfinite(cdr)) or (pdisc > 0.5).float().mean().item() < 0.002:
             r.disc_found, r.outcome = False, "unusable"
             r.message = "No optic disc found in the crop. Retake the photo or mark the disc by hand."
