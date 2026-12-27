@@ -5,8 +5,8 @@ Everything submitted for Review 1 (Sprint 1). The same files are in Google Drive
 one notebook, [`notebooks/ExpertSplit_Colab.ipynb`](../../notebooks/ExpertSplit_Colab.ipynb); see the
 main [README](../../README.md) for how to run it.
 
-Names, register numbers, photos, supervisor details, dates and signatures are left blank on purpose.
-Fill them in before printing.
+Names, register numbers, the batch and the guide are filled in. Phone numbers, emails, photos, Scrum roles, meeting dates,
+the Planner and OneNote links, app test results, screenshots and signatures are left for us to fill in before printing.
 
 | No. | Review 1 item | File | Still to do |
 |---|---|---|---|
@@ -25,10 +25,10 @@ Fill them in before printing.
 | 11 | Project handbook | [11_Project_Handbook.docx](11_Project_Handbook.docx) | Names, register numbers, supervisor, meeting records |
 | 12 | Initial research article (IEEE format) | [12_Research_Article_Draft_IEEE.docx](12_Research_Article_Draft_IEEE.docx) | Author names and affiliations |
 | 13 | Carbon measurement tool set-up and test log | [13_Carbon_Measurement_Setup.docx](13_Carbon_Measurement_Setup.docx), script in [`tools/carbon_test_run.py`](../../tools/carbon_test_run.py) | Run notebook Part 8 once and fill the log |
-| 14 | Review presentation | [14_Review1_Presentation.pptx](14_Review1_Presentation.pptx) | Team names, screenshots, test results |
+| 14 | Review presentation (our Review 0 slides, updated) | [14_Review1_Presentation.pptx](14_Review1_Presentation.pptx) | Scrum roles, screenshots, app test results |
 
 Diagrams used in the documents are in [diagrams/](diagrams/) (HLD, use case, component, DFD, class,
-sequence, deployment, model LLD, ER, release plan) and the UI wireframes are in [ui/](ui/).
+sequence, deployment, model LLD, ER, release plan, committed vs completed) and the UI wireframes are in [ui/](ui/).
 
 ## Changes
 
@@ -37,3 +37,4 @@ sequence, deployment, model LLD, ER, release plan) and the UI wireframes are in 
 | 21 Dec 2026 | First version of all Review 1 documents |
 | 22 Dec 2026 | Added the Sprint 1 report, submission checklist and release plan; real dataset counts and preprocessing steps |
 | 25 Dec 2026 | Updated every document to the single Colab notebook (notebooks/ExpertSplit_Colab.ipynb) and the carbon script in tools/ |
+| 27 Dec 2026 | Final Sprint 1 results in every document; validation form and handbook filled in the college templates; presentation rebuilt from our Review 0 slides; step notebooks |
