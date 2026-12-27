@@ -77,7 +77,7 @@ All code is on GitHub (`AmeyaSRM/Major-Project`). The main pieces:
 * **Demo web app** (`app/app.py`, Streamlit) built on `inference.py`.
 * **Colab notebooks**: a master notebook and 14 small step notebooks (section 4).
 * **Review viewer** (`viewer.py`, notebook 9): pictures and tables of everything for the panel.
-* **Tests** (`tests/`): 12 automatic tests on made-up photos.
+* **Tests** (`tests/`): 13 automatic tests on made-up photos.
 * **Review 1 documents** in `docs/review1/`.
 
 ## 4. Decisions we made, and why

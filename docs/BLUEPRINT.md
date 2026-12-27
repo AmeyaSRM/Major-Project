@@ -46,7 +46,7 @@ Status in this file is as of **27 December 2026**.
    *Notebook history* table.
 8. **Fair comparisons.** Models that are compared get the same data, split, seed and training budget
    (same epochs). If GPU time is short, run fewer experiments, not shorter ones.
-9. **Run the tests before pushing:** `python -m pytest -q tests` (12 tests, about 40 seconds on a CPU).
+9. **Run the tests before pushing:** `python -m pytest -q tests` (13 tests, about 40 seconds on a CPU).
 10. **No patient data in the repository.** Datasets and trained models stay in Drive; GitHub has code
     and docs only.
 
@@ -83,7 +83,7 @@ Major-Project/
     recordcheck.py                GRAPE photo / visual-field pairing check (Sprint 2)
   app/app.py                      Streamlit demo web app
   tools/carbon_test_run.py        CodeCarbon measurement
-  tests/                          12 automatic tests on made-up photos
+  tests/                          13 automatic tests on made-up photos
   docs/                           this file and the other docs (see the table above)
     review1/                      Review 1 documents, diagrams and UI wireframes
 ```

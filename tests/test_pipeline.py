@@ -111,3 +111,14 @@ def test_resumed_training_log_keeps_its_columns(data, tmp_path):
     log = pd.read_csv(run / "log.csv")   # fails if resumed rows have more fields than the header
     assert list(log.epoch) == [0, 1, 2]
     assert log.notna().all().all()
+
+
+def test_resume_cpu_checkpoint_on_gpu_scaler():
+    """A checkpoint saved on the CPU (scaler off) must resume where the scaler is on (a T4 with --amp)."""
+    import torch
+    off = torch.amp.GradScaler("cpu", enabled=False)
+    on = torch.amp.GradScaler("cpu", enabled=True)
+    train.load_scaler(on, off.state_dict())        # empty state: starts fresh instead of failing
+    train.load_scaler(off, on.state_dict())        # and the other way round
+    train.load_scaler(on, on.state_dict())
+    assert on.is_enabled() and not off.is_enabled()

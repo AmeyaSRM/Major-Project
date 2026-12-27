@@ -53,6 +53,13 @@ def seed_all(s):
     torch.manual_seed(s)
 
 
+def load_scaler(scaler, state) -> None:
+    """Restore the mixed-precision scaler when resuming. A checkpoint saved without a GPU (or without
+    --amp) has an empty scaler state; in that case the scaler simply starts fresh."""
+    if state and scaler.is_enabled():
+        scaler.load_state_dict(state)
+
+
 def run_epoch(model, loader, cfg, device, opt=None, scaler=None):
     train = opt is not None
     model.train(train)
@@ -148,7 +155,7 @@ def main(argv=None):
         if "opt" in ck:
             opt.load_state_dict(ck["opt"])
             sched.load_state_dict(ck["sched"])
-            scaler.load_state_dict(ck["scaler"])
+            load_scaler(scaler, ck.get("scaler"))
             best, bad = ck["best"], ck["bad"]
         start = ck["epoch"] + 1
         print(f"resuming from epoch {start} (best val {best:.4f})")

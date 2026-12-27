@@ -253,9 +253,9 @@ To update the code later: `git pull` in the `Major-Project` folder.
 python -m pytest -q tests
 ```
 
-Twelve automated tests run on synthetic photos with known CDRs (no patient data needed): zip streaming,
+Thirteen automated tests run on synthetic photos with known CDRs (no patient data needed): zip streaming,
 CDR accuracy, mask alignment, output size, PAPILA contours, the full train → predict → calibrate →
-app chain, unusable photos, resuming an interrupted training, conformal coverage, and leaving impossible expert CDRs out of the reference. The master notebook runs them too (Part 2).
+app chain, unusable photos, resuming an interrupted training (also from a CPU checkpoint on a GPU), conformal coverage, and leaving impossible expert CDRs out of the reference. The master notebook runs them too (Part 2).
 The manual demo checks are listed in [docs/functional_test_cases.md](docs/functional_test_cases.md).
 
 ## 7. Carbon measurement
