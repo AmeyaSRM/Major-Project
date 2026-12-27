@@ -108,8 +108,8 @@ All code is on GitHub (`AmeyaSRM/Major-Project`). The main pieces:
 | `runs/carbon/` | CPU test row only; the T4 row (about 2 minutes) is still to do |
 | `runs/results_summary.md` | done (27 Dec, with every width filled in) |
 
-All the trained models in Drive are good and are kept. The result tables refresh by themselves on the
-results report whenever older code wrote them (seconds, no training).
+All the trained models in Drive are good and are kept. The results report remakes any table that older
+code wrote (seconds, no training).
 
 ## 6. Results (Chákṣu official test set, 336 photos)
 
