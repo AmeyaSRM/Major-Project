@@ -2,7 +2,7 @@
 
 Last updated 27 December 2026. This file keeps track of where the project stands, what was decided
 and why, and what's left, so anyone picking it up (or me after a break) knows the whole story.
-The how-to for running things is in the [README](../README.md); this file is the why and the plan.
+The how-to for running things is in the [README](../README.md), and the rules and status of every step are in [BLUEPRINT.md](BLUEPRINT.md); this file is the why and the plan.
 
 ---
 

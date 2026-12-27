@@ -33,7 +33,8 @@ This is a research prototype for an academic project, not a medical device.
 10. [Troubleshooting](#10-troubleshooting)
 11. [Data notes](#11-data-notes)
 
-**Project context, decisions, current results and next steps (start here):** [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md).
+**Blueprint (start here): how the project is organised, the working rules, the status of every notebook and how to add a new step:** [docs/BLUEPRINT.md](docs/BLUEPRINT.md).
+Project context, decisions, current results and the detailed Review 1 checklist: [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md).
 Step-by-step explanation of how it works (for the review panel): [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
 Design (HLD/LLD): [docs/DESIGN.md](docs/DESIGN.md). Test cases: [docs/functional_test_cases.md](docs/functional_test_cases.md).
 Data audit: [docs/data_audit.md](docs/data_audit.md). Review 1 documents (backlogs, architecture, test cases, TRL, slides): [docs/review1/](docs/review1/).
@@ -310,9 +311,9 @@ On a 4 GB GPU, if you see "CUDA out of memory", add `--size 384`, or `--bs 2 --a
 
 ## 9. Making changes
 
-* A new step goes in `expertsplit/steps.py` (checking Drive first, like the others), gets a Part at the
-  bottom of the master notebook and, if it takes long, its own notebook in `notebooks/steps/`. Add a
-  line to the master notebook's *Notebook history* table.
+* A new step follows the recipe in [docs/BLUEPRINT.md](docs/BLUEPRINT.md) section 8: a function in
+  `expertsplit/steps.py` that checks Drive first, its own notebook in `notebooks/steps/`, a Part in the
+  master notebook, and a line in the master notebook's *Notebook history* table.
 * Code changes go in the existing modules; commit each change with a message that says what it does,
   and push to this repository. The notebooks always pull the latest code from GitHub when they start.
 * Run `python -m pytest -q tests` before pushing.
