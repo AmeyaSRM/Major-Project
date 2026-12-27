@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExpertSplit · Review 1</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="strip" id="strip">
+  <span>Major Project &middot; Review 1 &middot; 9 January 2027</span>
+  <span class="gold">Sprint 1 complete &middot; TRL 3</span>
+  <a href="#demo" class="strip-link">Open the live demo &#8599;</a>
+</div>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#title"><span class="brand-main">ExpertSplit</span><span class="brand-sub">Glaucoma screening</span></a>
+  <nav id="nav"></nav>
+  <button class="btn btn-small" id="presentBtn" title="Present mode: one section per screen, arrow keys to move (P)">Present <span class="arrow">&#8599;</span></button>
+</header>
+
+<div class="progress" id="progress"><div id="progressBar"></div></div>
+
+<main id="deck">
+
+<!-- 0 · Title -->
+<section id="title" class="slide hero" data-nav="Start">
+  <svg class="hero-art" id="heroArt" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <div class="hero-veil"></div>
+  <div class="side-label">SRM &middot; NWCMP186 &middot; Sprint 1</div>
+  <div class="wrap hero-content">
+    <p class="eyebrow">Glaucoma screening, honestly uncertain</p>
+    <h1>Five experts, one eye.<br><em>One calibrated range.</em></h1>
+    <p class="lead">A cup-to-disc ratio range that covers what five eye specialists would say, calibrated to hold on 90% of eyes, with a referral decision in under a second.</p>
+    <a href="#demo" class="btn btn-gold">See the live demo <span class="arrow">&#8599;</span></a>
+    <div class="title-meta">
+      <div><span>Team</span>Avinav Gupta (RA2311031010060)<br>Ameya Bhosekar (RA2311031010065)</div>
+      <div><span>Guide</span>Dr. Meena L C<br>Department of Networking and Communications</div>
+      <div><span>Batch</span>NWCMP186<br>Sprint 1: 11 Nov 2026 to 8 Jan 2027</div>
+    </div>
+    <p class="hint">Press <kbd>P</kbd> for present mode, then <kbd>&rarr;</kbd> / <kbd>&larr;</kbd> to move between sections.</p>
+  </div>
+</section>
+
+<!-- 1 · Problem -->
+<section id="problem" class="slide" data-nav="Problem">
+  <div class="wrap grid-2">
+    <div>
+      <p class="kicker">The problem</p>
+      <h2>Glaucoma is screened with one number: the cup-to-disc ratio</h2>
+      <ul class="points">
+        <li>Glaucoma damages the optic nerve slowly and without symptoms; lost vision does not come back.</li>
+        <li>On a fundus photo, the doctor outlines the <strong>optic disc</strong> and the paler <strong>cup</strong> inside it.</li>
+        <li>The <strong>vertical CDR</strong> is cup height divided by disc height. A larger cup means more nerve loss.</li>
+        <li>Our app uses <strong>0.6</strong> as the referral line.</li>
+      </ul>
+      <p class="muted small">Move the slider to grow the cup and watch the ratio.</p>
+    </div>
+    <div class="card center">
+      <svg id="cdrSvg" viewBox="0 0 320 320" class="eye-svg" role="img" aria-label="Optic disc and cup drawing"></svg>
+      <label class="slider-row">Cup height
+        <input type="range" id="cupSlider" min="10" max="95" value="45">
+      </label>
+      <div class="readout">Vertical CDR <b id="cdrValue">0.45</b> <span id="cdrBadge" class="badge"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · Disagreement -->
+<section id="disagree" class="slide" data-nav="Disagreement">
+  <div class="wrap grid-2">
+    <div>
+      <p class="kicker">Why one number is not enough</p>
+      <h2>Five experts, one photo, five different answers</h2>
+      <ul class="points">
+        <li>In the Chákṣu dataset, <strong>five specialists</strong> outlined every photo: <strong>6,725 outlines</strong> on 1,345 photos.</li>
+        <li>Their CDRs often differ by <strong>0.05 to 0.15</strong>, and sometimes more.</li>
+        <li>A model trained on one "true" answer hides this. If the experts would cross the 0.6 line, the patient deserves a closer look.</li>
+        <li><strong>Our idea:</strong> predict each expert, and report the whole range.</li>
+      </ul>
+      <p class="muted small">Illustration. Toggle experts, or press "Another eye" for a new example.</p>
+    </div>
+    <div class="card center">
+      <svg id="expertSvg" viewBox="0 0 320 320" class="eye-svg" role="img" aria-label="Five expert cup outlines"></svg>
+      <div id="expertToggles" class="chips"></div>
+      <div class="readout">Expert range <b id="expertRange">–</b> <span id="expertBadge" class="badge"></span></div>
+      <button class="btn btn-ghost" id="anotherEye">Another eye</button>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Objectives -->
+<section id="objectives" class="slide" data-nav="Objectives">
+  <div class="wrap">
+    <p class="kicker">Objectives</p>
+    <h2>What Sprint 1 set out to build</h2>
+    <div class="cards-4">
+      <div class="card obj"><span class="num">1</span><h3>Five expert heads</h3><p>One network that outlines disc and cup the way each of the five Chákṣu experts would.</p></div>
+      <div class="card obj"><span class="num">2</span><h3>Trained for the range</h3><p>A differentiable CDR layer and a range-coverage loss, so the model learns the band itself, not only pixels.</p></div>
+      <div class="card obj"><span class="num">3</span><h3>Calibrated to 90%</h3><p>Conformal prediction widens the band until it holds every expert's CDR on 90% of eyes, tested on new cameras.</p></div>
+      <div class="card obj"><span class="num">4</span><h3>Working web demo</h3><p>Upload a photo, get the outlines, the range and a referral outcome in under a second on a laptop.</p></div>
+    </div>
+    <p class="muted small center-text">Target for Review 1: TRL 3, a method that works end to end and is tested on real data. RecordCheck (photo and visual-field mix-ups) is planned for Sprint 2.</p>
+  </div>
+</section>
+
+<!-- 4 · Data -->
+<section id="data" class="slide" data-nav="Data">
+  <div class="wrap">
+    <p class="kicker">Data</p>
+    <h2>Three public datasets, 2,464 photos</h2>
+    <div class="cards-3">
+      <div class="card ds"><h3>Chákṣu</h3><p class="big">1,345</p><p>photos, 3 cameras (Remidio, Forus, Bosch), 5 experts each</p><p class="tag tag-accent">train and test</p></div>
+      <div class="card ds"><h3>PAPILA</h3><p class="big">488</p><p>photos from another hospital, 2 experts</p><p class="tag">outside test only</p></div>
+      <div class="card ds"><h3>GRAPE</h3><p class="big">631</p><p>photos with visual-field tests</p><p class="tag tag-muted">Sprint 2, RecordCheck</p></div>
+    </div>
+    <div class="card split-card">
+      <h3>How Chákṣu is split <span class="muted small">(click a part)</span></h3>
+      <div class="split-bar" id="splitBar"></div>
+      <p id="splitNote" class="small"></p>
+    </div>
+    <div class="flow small">
+      <span>11.3 GB of zips (about 230 GB unzipped)</span><i>→</i>
+      <span>streamed one file at a time</span><i>→</i>
+      <span>cropped to the eye, 1280 px</span><i>→</i>
+      <span>expert CDRs measured on the original masks</span><i>→</i>
+      <span>454 MB working copy</span>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · Method -->
+<section id="method" class="slide" data-nav="Method">
+  <div class="wrap">
+    <p class="kicker">Method</p>
+    <h2>From photo to referral in six steps</h2>
+    <div class="stepper" id="stepper"></div>
+    <div class="card step-detail" id="stepDetail"></div>
+    <details class="figure">
+      <summary>Show the model architecture (low-level design)</summary>
+      <img src="assets/08_Model_LLD.png" alt="Low-level design of the five-expert model, CDR layer and calibration">
+    </details>
+  </div>
+</section>
+
+<!-- 6 · Interval and decision -->
+<section id="decision" class="slide" data-nav="Decision">
+  <div class="wrap grid-2">
+    <div>
+      <p class="kicker">From heads to a decision</p>
+      <h2>The range decides the outcome</h2>
+      <p>Each head gives a CDR. The lowest and highest, plus a learned margin, make the <strong>band</strong>. Calibration widens it by
+        <code>q × (head spread + 0.02)</code> on each side to make the <strong>90% interval</strong>.</p>
+      <ul class="rules">
+        <li><span class="dot ok"></span><b>No referral</b> if the whole interval is below 0.6</li>
+        <li><span class="dot warn"></span><b>Borderline: review</b> if it crosses 0.6</li>
+        <li><span class="dot bad"></span><b>Refer</b> if the whole interval is at or above 0.6</li>
+        <li><span class="dot muted"></span><b>Unusable</b> if the photo is blank or no disc is found</li>
+      </ul>
+      <p class="muted small">Try it: set the five heads' CDRs and the widening factor. Your full model's factor on the calibration set is about 0.48.</p>
+    </div>
+    <div class="card">
+      <div id="headSliders"></div>
+      <label class="slider-row">Widening factor q <b id="qVal">0.48</b>
+        <input type="range" id="qSlider" min="0" max="200" value="48">
+      </label>
+      <svg id="intervalSvg" viewBox="0 0 520 120" class="interval-svg"></svg>
+      <div class="readout">Outcome <span id="decisionBadge" class="badge big-badge"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Calibration -->
+<section id="calibration" class="slide" data-nav="Calibration">
+  <div class="wrap grid-2">
+    <div>
+      <p class="kicker">Calibration</p>
+      <h2>Widen just enough to cover 90% of eyes</h2>
+      <ul class="points">
+        <li><strong>Coverage</strong> = share of eyes where <em>every</em> expert's CDR sits inside the interval.</li>
+        <li>Split-conformal prediction picks the smallest widening that reaches 90% on 202 calibration photos the model never trained on.</li>
+        <li>Too narrow misses experts. Too wide says nothing. The factor balances the two.</li>
+      </ul>
+      <p class="muted small">Simulated eyes for illustration (real numbers are on the next slide). Drag the factor and watch coverage and width.</p>
+    </div>
+    <div class="card">
+      <svg id="covSvg" viewBox="0 0 520 330" class="cov-svg"></svg>
+      <label class="slider-row">Widening factor <b id="covQ">0.00</b>
+        <input type="range" id="covSlider" min="0" max="250" value="0">
+      </label>
+      <div class="stats-row">
+        <div><span>Coverage</span><b id="covPct">–</b></div>
+        <div><span>Average width</span><b id="covWidth">–</b></div>
+        <div><span>Target</span><b>90%</b></div>
+      </div>
+      <button class="btn btn-ghost" id="covAuto">Find the 90% factor</button>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Results -->
+<section id="results" class="slide" data-nav="Results">
+  <div class="wrap">
+    <p class="kicker">Results · Sprint 1</p>
+    <h2>Full model against the Dice-only baseline</h2>
+    <div class="tabs" id="resultTabs">
+      <button data-tab="test" class="active">Chákṣu test (336 photos)</button>
+      <button data-tab="camera">Unseen camera</button>
+      <button data-tab="papila">Other hospital (PAPILA)</button>
+      <button data-tab="claims">What holds</button>
+    </div>
+    <div class="card tab-panel" id="tabPanel"></div>
+  </div>
+</section>
+
+<!-- 9 · Live demo -->
+<section id="demo" class="slide" data-nav="Live demo">
+  <div class="wrap">
+    <p class="kicker">Live demo</p>
+    <h2>The web app on this laptop</h2>
+    <div class="demo-bar card">
+      <div class="status"><span class="dot" id="appDot"></span><span id="appStatus">Checking the app…</span></div>
+      <div class="demo-buttons">
+        <a class="btn" id="openApp" href="http://localhost:8501" target="_blank" rel="noopener">Open the app in a new tab <span class="arrow">&#8599;</span></a>
+        <button class="btn btn-ghost" id="embedApp">Show it here</button>
+        <button class="btn btn-ghost" id="recheckApp">Check again</button>
+      </div>
+    </div>
+    <div class="grid-2 demo-grid">
+      <div class="card">
+        <h3>Demo order <span class="muted small">(tick as you go)</span></h3>
+        <ol class="checklist" id="checklist"></ol>
+        <button class="btn btn-ghost btn-small" id="resetChecklist">Clear ticks</button>
+      </div>
+      <div class="card frame-card" id="frameCard">
+        <p class="muted center-text" id="framePlaceholder">The app appears here after "Show it here".<br>Start it first with <code>streamlit run app/app.py</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · Sprint 1 work -->
+<section id="work" class="slide" data-nav="Sprint 1">
+  <div class="wrap">
+    <p class="kicker">Sprint 1 · what was delivered</p>
+    <h2>Built, tested and documented</h2>
+    <div class="cards-3">
+      <div class="card"><h3>Code</h3><ul class="points small"><li>Streaming data preparation for three datasets</li><li>Disc locator, five-head model, CDR layer, losses</li><li>Conformal calibration and camera test</li><li>Streamlit web app (about 0.8 s per photo on the RTX 3050)</li><li>13 automated tests, all passing</li></ul></div>
+      <div class="card"><h3>Training</h3><ul class="points small"><li>Free Colab T4, resumable after disconnects</li><li>Master notebook plus 14 step notebooks</li><li>Nothing is ever trained twice</li><li>All results saved in Google Drive</li></ul></div>
+      <div class="card"><h3>Documents</h3><ul class="points small"><li>Product and sprint backlogs, daily scrum log</li><li>Architecture (HLD and LLD), functional document, UI design</li><li>23 functional test cases, TRL declaration</li><li>IEEE research article draft, carbon measurement set-up</li></ul></div>
+    </div>
+    <div class="card links-card">
+      <span>Code and history:</span><a href="https://github.com/AmeyaSRM/Major-Project" target="_blank" rel="noopener">github.com/AmeyaSRM/Major-Project</a>
+      <span class="muted small">All documents are in the repository under docs/review1.</span>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · Limits and next steps -->
+<section id="next" class="slide" data-nav="Next steps">
+  <div class="wrap">
+    <p class="kicker">Honest limits and the plan</p>
+    <h2>What Sprint 2 and 3 will fix and add</h2>
+    <div class="grid-2">
+      <div class="card"><h3>Limits we found</h3>
+        <ul class="points small">
+          <li>A range that covers all five experts is about <b>0.37</b> wide, so most photos come out "borderline: review".</li>
+          <li>The new losses do <b>not</b> give a narrower interval than the baseline yet (0.365 vs 0.350).</li>
+          <li>Coverage drops on a camera the model never saw (Bosch 84%, Forus 74%) and on PAPILA (69%).</li>
+          <li>68 of 6,725 expert outlines (1%) are broken (cup taller than disc); we leave them out of the reference.</li>
+        </ul>
+      </div>
+      <div class="card"><h3>Roadmap <span class="muted small">(click a sprint)</span></h3>
+        <div class="roadmap" id="roadmap"></div>
+        <div id="roadmapDetail" class="small"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 · Thanks -->
+<section id="thanks" class="slide hero" data-nav="Questions">
+  <svg class="hero-art" id="heroArt2" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <div class="hero-veil"></div>
+  <div class="wrap hero-content">
+    <p class="eyebrow">Review 1 &middot; ExpertSplit</p>
+    <h1>Thank you.<br><em>Questions are welcome.</em></h1>
+    <p class="small">Research prototype for an academic project. Not a medical device; every result needs a clinician.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
