@@ -128,7 +128,7 @@ ends, interval width (ablation: off), age.
 | `python -m expertsplit.run_loco --data data --variant D --out runs/loco_D` | data/ | per-camera results, summary.csv |
 | `python -m expertsplit.locate train/predict` | data/ | locator weights, pred_cx/cy |
 | `python -m expertsplit.recordcheck --preds … --out …` | GRAPE predictions | results.json, model.joblib |
-| `streamlit run app/app.py -- --ckpt … --calibration …` | weights, calibration | web demo |
+| `python website/start_review.py` (`expertsplit/webserver.py`) | weights, calibration | Review 1 website with the web demo built in |
 
 ## 5. Non-functional notes
 * Memory: 512 px, batch 4, AMP fits 4 GB; fall back to 384 px or ResNet-18.

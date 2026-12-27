@@ -122,3 +122,48 @@ def test_resume_cpu_checkpoint_on_gpu_scaler():
     train.load_scaler(off, on.state_dict())        # and the other way round
     train.load_scaler(on, on.state_dict())
     assert on.is_enabled() and not off.is_enabled()
+
+
+def test_website_grades_a_photo(data, tmp_path):
+    """The Review 1 website's server: /api/status, then a photo POSTed to /api/analyse comes back graded."""
+    import threading
+    import urllib.request
+    from expertsplit.model import build_model
+    from expertsplit import webserver
+    import torch
+    root, out, _, _ = data
+    m = build_model("D", encoder="resnet18")
+    ck = tmp_path / "m.pt"
+    torch.save({"model": m.state_dict(), "cfg": {"variant": "D", "encoder": "resnet18", "head_type": "multi",
+                                                "size": 128, "crop_frac": 0.4}}, ck)
+    cal = tmp_path / "cal.json"
+    cal.write_text(json.dumps({"method": "range_scaled", "alpha": 0.1, "delta": 0.02, "n_calib": 10, "q_global": 0.5,
+                               "q_camera": {}, "n_camera": {}}))
+    before = sorted(p.name for p in tmp_path.iterdir())
+    srv = webserver.serve(0, ck, None, cal, "cpu")
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        import time
+        for _ in range(120):
+            if not srv.state.loading:
+                break
+            time.sleep(0.5)
+        st = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/status"))
+        assert st["ready"], st
+        html = urllib.request.urlopen(f"http://127.0.0.1:{port}/").read().decode()
+        assert "ExpertSplit" in html
+        photo = open(out / pd.read_csv(out / "manifest_chaksu_test.csv").img_path[0], "rb").read()
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/analyse?camera=Forus", data=photo, method="POST")
+        r = json.load(urllib.request.urlopen(req))
+        assert r["outcome"] in {"refer", "no referral", "borderline: review", "unusable"}
+        assert r["photo"].startswith("data:image/jpeg;base64,") and "overlay" in r
+        if r["outcome"] != "unusable":
+            assert len(r["head_cdr"]) == 5 and r["interval"][0] <= r["interval"][1]
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/analyse?x=640&y=640", data=photo, method="POST")
+        assert json.load(urllib.request.urlopen(req))["centre_source"] == "manual"
+        bad = urllib.request.Request(f"http://127.0.0.1:{port}/api/analyse", data=b"not a photo", method="POST")
+        assert json.load(urllib.request.urlopen(bad))["outcome"] == "unusable"
+    finally:
+        srv.shutdown()
+    assert sorted(p.name for p in tmp_path.iterdir()) == before   # nothing saved (TC22)

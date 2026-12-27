@@ -62,7 +62,7 @@
       slides[i].scrollIntoView({ behavior: "smooth" });
     }
     markActive(i);
-    history.replaceState(null, "", "#" + slides[i].id);
+    try { history.replaceState(null, "", "#" + slides[i].id); } catch (e) { /* some browsers refuse this for file:// pages */ }
   }
   nav.addEventListener("click", (e) => {
     const a = e.target.closest("a"); if (!a) return;
@@ -437,25 +437,117 @@
   $$("#resultTabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
   showTab("test");
 
-  /* ---------- slide 9: live demo ---------- */
-  const APP = "http://localhost:8501";
-  function checkApp() {
-    $("#appStatus").textContent = "Checking the app…"; $("#appDot").className = "dot";
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
-    fetch(APP + "/_stcore/health", { mode: "no-cors", cache: "no-store", signal: ctl.signal })
-      .then(() => { $("#appDot").className = "dot ok"; $("#appStatus").textContent = "The app is running at localhost:8501"; })
-      .catch(() => { $("#appDot").className = "dot bad"; $("#appStatus").innerHTML = "The app isn't running yet. Start it with <code>streamlit run app/app.py</code>"; })
-      .finally(() => clearTimeout(t));
+  /* ---------- slide 9: live demo, graded by the model behind this page ---------- */
+  const served = location.protocol.startsWith("http");
+  let lastFile = null, manualCentre = null, busy = false;
+  function setModel(cls, msg) { $("#modelDot").className = "dot " + cls; $("#modelStatus").innerHTML = msg; }
+  function checkModel() {
+    if (!served) {
+      setModel("bad", "Live grading is off: this page was opened as a file. Start it with <code>python website/start_review.py</code>");
+      return;
+    }
+    fetch("/api/status", { cache: "no-store" }).then((r) => r.json()).then((st) => {
+      if (st.ready) setModel("ok", "Model ready on the " + st.device + (st.gpu_name ? " (" + st.gpu_name + ")" : "") +
+        (st.n_calib ? " · calibrated on " + st.n_calib + " photos" : " · no calibration file"));
+      else if (st.loading) { setModel("warn", "Loading the model…"); setTimeout(checkModel, 1500); }
+      else setModel("bad", "The model didn't load: " + (st.error || "unknown error"));
+    }).catch(() => setModel("bad", "Can't reach the server. Start it with <code>python website/start_review.py</code>"));
   }
-  $("#recheckApp").addEventListener("click", checkApp);
-  $("#embedApp").addEventListener("click", () => {
-    const card = $("#frameCard");
-    card.innerHTML = "";
-    const f = document.createElement("iframe");
-    f.src = APP; f.title = "ExpertSplit web app"; f.allow = "clipboard-write";
-    card.appendChild(f);
+  checkModel();
+
+  function drawResultChart(svg, heads, band, iv) {
+    svg.innerHTML = "";
+    const X = (v) => 30 + Math.max(0, Math.min(1, v)) * 460;
+    svgEl("line", { x1: X(0), x2: X(1), y1: 95, y2: 95, stroke: css("--line"), "stroke-width": 2 }, svg);
+    for (let t = 0; t <= 10; t++) {
+      svgEl("line", { x1: X(t / 10), x2: X(t / 10), y1: 91, y2: 99, stroke: css("--muted") }, svg);
+      text(svg, X(t / 10) - 8, 114, (t / 10).toFixed(1), { fill: css("--muted"), "font-size": 11 });
+    }
+    svgEl("rect", { x: X(REFER), y: 8, width: X(1) - X(REFER), height: 80, fill: css("--bad"), opacity: 0.07 }, svg);
+    svgEl("line", { x1: X(REFER), x2: X(REFER), y1: 6, y2: 95, stroke: css("--bad"), "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
+    text(svg, X(REFER) + 5, 18, "referral line 0.6", { fill: css("--bad"), "font-size": 11, "font-weight": 700 });
+    if (iv && iv[0] != null) {
+      svgEl("rect", { x: X(iv[0]), y: 52, width: Math.max(2, X(iv[1]) - X(iv[0])), height: 22, fill: css("--accent"), opacity: 0.3, stroke: css("--accent"), "stroke-width": 2 }, svg);
+      text(svg, X(iv[0]), 86, "90% interval " + fmt(iv[0]) + " – " + fmt(iv[1]), { fill: css("--primary"), "font-size": 11, "font-weight": 700 });
+    }
+    if (band && band[0] != null) {
+      svgEl("rect", { x: X(band[0]), y: 30, width: Math.max(2, X(band[1]) - X(band[0])), height: 14, fill: css("--primary"), opacity: 0.85 }, svg);
+      text(svg, X(band[0]), 26, "band " + fmt(Math.max(0, band[0])) + " – " + fmt(Math.min(1, band[1])), { fill: css("--primary"), "font-size": 11, "font-weight": 700 });
+    }
+    (heads || []).forEach((v, i) => { if (v != null) svgEl("circle", { cx: X(v), cy: 37, r: 6, fill: css(EXPERT_VARS[i]), stroke: "#fff", "stroke-width": 1.5 }, svg); });
+  }
+
+  const OUTCOME = { "refer": "bad", "no referral": "ok", "borderline: review": "warn", "unusable": "" };
+  function showResult(r) {
+    $("#resultEmpty").hidden = true; $("#resultBody").hidden = false;
+    if (r.photo) {
+      $("#dropEmpty").hidden = true; $("#photoFig").hidden = false;
+      $("#photoImg").src = r.photo; $("#photoImg").dataset.size = r.photo_size || 1280;
+    }
+    if (r.overlay) { $("#overlayImg").src = r.overlay; $("#overlayImg").parentElement.hidden = false; }
+    else $("#overlayImg").parentElement.hidden = true;
+    const b = $("#outcomeBadge");
+    b.className = "badge big-badge " + (OUTCOME[r.outcome] || "");
+    b.textContent = r.outcome ? r.outcome.charAt(0).toUpperCase() + r.outcome.slice(1) : "Unusable";
+    const good = r.ok && r.disc_found;
+    const clip = (v) => Math.max(0, Math.min(1, v));
+    $("#rBand").textContent = good ? fmt(clip(r.band[0])) + " – " + fmt(clip(r.band[1])) : "–";
+    $("#rInterval").textContent = good ? fmt(r.interval[0]) + " – " + fmt(r.interval[1]) : "–";
+    $("#rSpread").textContent = good && r.head_spread != null ? fmt(r.head_spread) : "–";
+    $("#rTime").textContent = r.seconds != null ? r.seconds.toFixed(1) + " s" : "–";
+    drawResultChart($("#resultSvg"), good ? r.head_cdr : [], good ? r.band : null, good ? r.interval : null);
+    $("#headChips").innerHTML = "";
+    if (good) r.head_cdr.forEach((c, i) => {
+      const chip = document.createElement("span");
+      chip.className = "chip"; chip.style.color = css(EXPERT_VARS[i]);
+      chip.textContent = "Head " + (i + 1) + " · " + (c == null ? "–" : fmt(c));
+      $("#headChips").appendChild(chip);
+    });
+    const notes = [];
+    if (r.message) notes.push(r.message);
+    if (good) notes.push("Disc centre from the " + (r.centre_source === "manual" ? "position you clicked" : r.centre_source) + ". " +
+      "Camera: " + r.camera + ". A wide interval means the five experts would likely disagree on this eye, so it goes to review.");
+    $("#resultNote").textContent = notes.join(" ");
+    $("#autoCentre").disabled = !manualCentre;
+  }
+
+  function analyse() {
+    if (!lastFile || busy) return;
+    if (!served) { checkModel(); showResult({ ok: false, outcome: "unusable", message: "Live grading needs the page to be opened with python website/start_review.py." }); return; }
+    busy = true;
+    $("#resultCard").classList.add("busy");
+    setModel("warn", "Grading the photo…");
+    const q = new URLSearchParams();
+    if ($("#cameraSel").value) q.set("camera", $("#cameraSel").value);
+    if (manualCentre) { q.set("x", manualCentre[0].toFixed(1)); q.set("y", manualCentre[1].toFixed(1)); }
+    fetch("/api/analyse?" + q.toString(), { method: "POST", body: lastFile, headers: { "Content-Type": "application/octet-stream" } })
+      .then((r) => r.json())
+      .then((r) => { showResult(r); })
+      .catch((e) => showResult({ ok: false, outcome: "unusable", message: "The server didn't answer (" + e.message + "). Is the PowerShell window still open?" }))
+      .finally(() => { busy = false; $("#resultCard").classList.remove("busy"); checkModel(); });
+  }
+  function takeFile(f) {
+    if (!f) return;
+    lastFile = f; manualCentre = null; $("#clickMark").hidden = true;
+    analyse();
+  }
+  $("#pickPhoto").addEventListener("click", (e) => { e.stopPropagation(); $("#photoInput").click(); });
+  $("#photoInput").addEventListener("change", (e) => { takeFile(e.target.files[0]); e.target.value = ""; });
+  const dz = $("#dropZone");
+  ["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("over"); }));
+  dz.addEventListener("drop", (e) => takeFile(e.dataTransfer.files[0]));
+  dz.addEventListener("dblclick", () => $("#photoInput").click());
+  $("#photoImg").addEventListener("click", (e) => {
+    const img = e.currentTarget, rect = img.getBoundingClientRect();
+    const size = +img.dataset.size || 1280;
+    const fx = (e.clientX - rect.left) / rect.width, fy = (e.clientY - rect.top) / rect.height;
+    manualCentre = [fx * size, fy * size];
+    const m = $("#clickMark"); m.hidden = false; m.style.left = (fx * 100) + "%"; m.style.top = (fy * 100) + "%";
+    analyse();
   });
-  checkApp();
+  $("#autoCentre").addEventListener("click", () => { manualCentre = null; $("#clickMark").hidden = true; analyse(); });
+  $("#cameraSel").addEventListener("change", analyse);
 
   let ticks = {};
   try { ticks = JSON.parse(localStorage.getItem("es-checklist") || "{}"); } catch (e) { ticks = {}; }

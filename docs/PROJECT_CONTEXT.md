@@ -74,7 +74,7 @@ All code is on GitHub (`AmeyaSRM/Major-Project`). The main pieces:
   Dice, CDR error, global, per-camera and weighted conformal calibration, bootstrap confidence intervals.
 * **Camera test** (`run_loco.py`): train on two cameras, test on the third.
 * **Disc locator** (`locate.py`), **results report** (`summarize.py`), **RecordCheck** (`recordcheck.py`).
-* **Demo web app** (`app/app.py`, Streamlit) built on `inference.py`.
+* **Demo built into the Review 1 website** (`website/`, served by `expertsplit/webserver.py`), built on `inference.py`. The older Streamlit app (`app/app.py`) uses the same pipeline.
 * **Colab notebooks**: a master notebook and 14 small step notebooks (section 4).
 * **Review viewer** (`viewer.py`, notebook 9): pictures and tables of everything for the panel.
 * **Tests** (`tests/`): 13 automatic tests on made-up photos.
@@ -225,11 +225,11 @@ runs/locator/best.pt
 Start the app:
 
 ```
-.venv\Scripts\activate
-streamlit run app/app.py -- --ckpt runs/D_official/best.pt --locator runs/locator/best.pt --calibration runs/D_official/calibration.json
+conda activate expertsplit
+python website/start_review.py
 ```
 
-A browser tab opens with the upload page. Before the review, `git pull` once to get the latest code.
+The website opens at http://localhost:8000; the Live demo section grades photos. Before the review, `git pull` once to get the latest code.
 If the laptop can't run it on the day, the master notebook's Part 9 does the same thing in Colab with
 an upload box, on the CPU.
 
@@ -242,7 +242,7 @@ an upload box, on the CPU.
 | TC14 Prototype notice | Check the "not a medical device" notice is shown |
 | TC15 Per-head Dice | Copy disc and cup Dice from `results_summary.md` (target 0.90 and 0.75) |
 | TC16 to TC18 Referral outcomes | See 7.4 |
-| TC19 Manual disc centre | Tick "Place the disc centre by hand", move the sliders, the crop follows |
+| TC19 Manual disc centre | Click on the disc in the photo in Live demo; the crop box follows |
 | TC20 Disc locator | From the locator's saved centre error (about 0.01 disc diameters) |
 | TC21 Response time | Upload 10 photos; the time is shown under each result (target under 5 s) |
 | TC22 Nothing stored | After uploading, check no image or result was written to the project folders |
@@ -263,7 +263,7 @@ an upload box, on the CPU.
 ### 7.5 Screenshots to take
 
 * The app: upload page with the prototype notice; one result (outlines, band, interval, outcome);
-  a "no referral" result; the manual disc-centre sliders; the time under a result.
+  a "no referral" result; a hand-placed disc centre; the time under a result.
 * The viewer: experts' outlines on training photos, training curves, results table, intervals against
   the experts, the model next to the experts on test photos.
 * Colab: the status table at the top of the master notebook (everything "finished").

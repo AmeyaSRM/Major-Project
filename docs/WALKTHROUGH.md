@@ -164,7 +164,7 @@ patient, borderline (review) rate.
 
 ---
 
-## Step 9. Demo app (`app/app.py`, `expertsplit/inference.py`) — Review 1 MVP
+## Step 9. Demo in the Review 1 website (`website/`, `expertsplit/webserver.py`, `expertsplit/inference.py`) — Review 1 MVP
 
 Flow: upload photo → field-of-view crop → find disc → 512 crop → five heads → per-head CDR → band →
 calibrated interval → outcome:

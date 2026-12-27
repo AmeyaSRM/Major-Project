@@ -1,79 +1,61 @@
-"""Start everything for the Review 1 presentation with one command.
+"""Start the ExpertSplit Review 1 website, with the photo analysis built in.
 
     python website/start_review.py
 
-Run it from the Major-Project folder with the expertsplit environment active.
-It starts the Streamlit demo app (http://localhost:8501) in the background,
-serves this review website at http://localhost:8000 and opens it in the browser.
-Press Ctrl+C in this window to stop both.
+Run it from the Major-Project folder with the expertsplit environment active. It loads the
+trained model (runs/D_official/best.pt, runs/locator/best.pt, runs/D_official/calibration.json),
+serves the website at http://localhost:8000 and opens it in the browser. Upload a photo in the
+"Live demo" section to grade it. Press Ctrl+C in this window to stop.
 
 Options:
-    --no-app      only serve the website (the app is already running, or not needed)
-    --port 8000   use another port for the website
+    --port 8080     use another port
+    --no-browser    don't open a browser tab
+    --ckpt, --locator, --calibration   other model files
 """
 import argparse
-import functools
-import http.server
-import subprocess
 import sys
-import threading
 import time
-import urllib.request
 import webbrowser
 from pathlib import Path
 
-SITE = Path(__file__).resolve().parent
-REPO = SITE.parent
-APP_URL = "http://localhost:8501"
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
 
-
-def app_is_up():
-    try:
-        with urllib.request.urlopen(APP_URL + "/_stcore/health", timeout=1) as r:
-            return r.status == 200
-    except Exception:
-        return False
+from expertsplit.webserver import serve  # noqa: E402
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--no-app", action="store_true", help="only serve the website")
-    ap.add_argument("--port", type=int, default=8000, help="port for the website (default 8000)")
-    ap.add_argument("--app", default="app/app.py", help=argparse.SUPPRESS)
-    args = ap.parse_args()
-
-    app = None
-    if not args.no_app:
-        if app_is_up():
-            print("The demo app is already running at", APP_URL)
-        else:
-            print("Starting the demo app (the first start can take a minute while PyTorch loads)...")
-            app = subprocess.Popen(
-                [sys.executable, "-m", "streamlit", "run", args.app, "--server.headless", "true",
-                 "--server.port", "8501", "--browser.gatherUsageStats", "false"],
-                cwd=REPO)
-
-    class QuietHandler(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *a):  # keep the window quiet
-            pass
-
-    handler = functools.partial(QuietHandler, directory=str(SITE))
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    site_url = f"http://localhost:{args.port}"
-    print("Review website:", site_url)
-    webbrowser.open(site_url)
+    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--ckpt", default=str(REPO / "runs/D_official/best.pt"))
+    ap.add_argument("--locator", default=str(REPO / "runs/locator/best.pt"))
+    ap.add_argument("--calibration", default=str(REPO / "runs/D_official/calibration.json"))
+    ap.add_argument("--device", default=None, help="cuda or cpu (default: the GPU if there is one)")
+    a = ap.parse_args()
 
     try:
-        if app is not None:
-            for _ in range(240):  # wait up to about 4 minutes
-                if app.poll() is not None:
-                    print("The demo app stopped. Scroll up for the error, or run: streamlit run app/app.py")
-                    break
-                if app_is_up():
-                    print("Demo app ready:", APP_URL)
-                    break
-                time.sleep(1)
+        server = serve(a.port, a.ckpt, a.locator, a.calibration, a.device)
+    except OSError:
+        print(f"Port {a.port} is already in use. Close the other window, or run: python website/start_review.py --port 8080")
+        return
+    url = f"http://localhost:{a.port}"
+    print("ExpertSplit website:", url)
+    print("Loading the model (the first start can take a minute)...")
+    import threading
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    if not a.no_browser:
+        webbrowser.open(url)
+    st = server.state
+    try:
+        while st.loading:
+            time.sleep(0.5)
+        if st.pipe is not None:
+            i = st.info
+            print(f"Model ready on the {i['device']}" + (f" ({i['gpu_name']})" if i.get("gpu_name") else "") + ".")
+        else:
+            print("The model did not load:", st.error)
+            print("The website still works; only the live analysis is off.")
         print("Press Ctrl+C here to stop.")
         while True:
             time.sleep(1)
@@ -81,8 +63,6 @@ def main():
         pass
     finally:
         server.shutdown()
-        if app is not None and app.poll() is None:
-            app.terminate()
         print("Stopped.")
 
 

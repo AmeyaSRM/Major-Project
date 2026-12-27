@@ -10,10 +10,10 @@ photo, calibrated so it holds for 90% of eyes, and turns it into a referral deci
   range-coverage loss train the band directly.
 * **Calibrated.** Split-conformal prediction widens the band so the whole expert range falls inside
   it for 90% of eyes; a leave-one-camera-out test checks this on a camera the model never saw.
-* **Demo.** A web app: upload a photo, see the disc and cup outlines, the CDR band and the outcome
-  (refer, borderline, no referral, unusable). It runs on a laptop GPU in under a second per photo.
-* **Review website.** An interactive presentation site for Review 1 (problem, data, method, results,
-  live demo), in `website/`.
+* **Website with the demo built in.** An interactive Review 1 site (problem, data, method, results)
+  whose Live demo section grades a photo on the spot: drop a photo, see the five heads' disc and cup
+  outlines, the CDR band, the calibrated interval and the outcome (refer, borderline, no referral,
+  unusable), in under a second per photo on a laptop GPU. In `website/`, started with one command.
 * **RecordCheck (Sprint 2).** Uses GRAPE visual-field tests to flag a photo and a field test that look
   like they belong to different eyes.
 
@@ -45,10 +45,10 @@ Data audit: [docs/data_audit.md](docs/data_audit.md). Review 1 documents (backlo
 ### Status and results (27 December 2026)
 
 All training for Review 1 is done: the disc locator, the full model (D), the Dice-only baseline (A)
-and the full model's camera test for all three cameras. The demo app runs on the laptop (Windows,
+and the full model's camera test for all three cameras. The demo runs on the laptop (Windows,
 RTX 3050, conda environment `expertsplit`): on 27 December it found the disc, drew the five heads'
 outlines and gave a calibrated interval in about 0.8 seconds per photo, against a 5-second target.
-The interactive Review 1 website is in `website/` (section 6).
+The demo is now built into the Review 1 website (`python website/start_review.py`, section 6).
 
 Still to do before 9 January: one carbon run on a T4 (about 2 minutes; Drive has only the CPU test
 row so far), the manual test cases in the app (TC12 to TC23), screenshots, and filling in the Review 1
@@ -100,9 +100,10 @@ expertsplit/locate.py               optic-disc locator (label-free crops for the
 expertsplit/summarize.py            results_summary.md for the paper and test cases
 expertsplit/inference.py            one photo -> result (used by the app)
 expertsplit/recordcheck.py          GRAPE photo/visual-field compatibility check (Sprint 2)
-app/app.py                          Streamlit demo
-website/                            interactive Review 1 presentation site (open index.html, or
-                                    python website/start_review.py to start it with the demo app)
+app/app.py                          older Streamlit demo (same pipeline; the website replaces it)
+website/                            the Review 1 website; python website/start_review.py serves it
+                                    with the photo grading built in
+expertsplit/webserver.py            the website's server: serves website/ and grades uploaded photos
 tools/carbon_test_run.py            CodeCarbon measurement
 tests/                              automated tests on synthetic photos (no patient data needed)
 docs/                               walkthrough, design, test cases, data audit
@@ -274,24 +275,26 @@ runs/D_official/calibration.json
 runs/locator/best.pt
 ```
 
-**Start the demo.**
+**Start the demo.** The demo is part of the Review 1 website:
 
 ```
 cd Major-Project
 conda activate expertsplit
-streamlit run app/app.py
+python website/start_review.py
 ```
 
-The app looks for the three files in exactly those folders, so no extra options are needed. (To use
-other files, add them after `--`, for example
-`streamlit run app/app.py -- --ckpt runs/D_official/best.pt`.) The first start takes up to a couple of
-minutes while PyTorch loads; then a browser tab opens at http://localhost:8501.
+The model loads (up to a minute the first time while PyTorch starts), the website opens at
+http://localhost:8000, and the PowerShell window says "Model ready on the GPU". The script looks for
+the three files in exactly the folders above; to use others, add `--ckpt`, `--locator` or
+`--calibration`.
 
-Upload a fundus photo. You'll see the five heads' disc (green) and cup (blue) outlines, the per-head
-CDRs, the CDR band, the calibrated interval, the outcome and the analysis time. "Place the disc centre
-by hand" in the sidebar is there for photos where the automatic disc finder misses; untick it for
-normal photos. The camera box in the sidebar switches to that camera's own calibration (used only when
-the camera had at least 50 calibration photos). The RecordCheck preview sits behind a sidebar checkbox.
+In the website's **Live demo** section, drop a fundus photo on the box (or press "Choose a photo").
+You'll see the photo with the gold crop box around the disc, the crop with the five heads' disc (green)
+and cup (blue) outlines, the outcome, the CDR band, the calibrated interval, the head spread, the
+analysis time, each head's CDR and a chart against the 0.6 referral line. If the disc finder misses,
+**click on the disc in the photo** to place its centre by hand; "Find the disc again" goes back to the
+automatic finder. The camera box switches to that camera's own calibration (used only when the camera
+had at least 50 calibration photos). Nothing is saved: the photo stays in memory for that one request.
 
 **Which photos to use.** Use clean photos: the Chákṣu test photos in `data/chaksu/` inside
 `expertsplit-data.zip`, or PAPILA's plain photos. Don't use PAPILA's images with "cont" in the name:
@@ -308,43 +311,41 @@ above is done only once.
 
 ## 6. Review 1 website and presenting on review day
 
-`website/` is an interactive presentation site for Review 1. It runs offline with no extra installs
-(plain HTML, CSS and JavaScript) and has 13 sections: the problem (a cup-to-disc ratio slider), expert
-disagreement (five experts' cup outlines you can switch on and off), objectives, data and splits,
-the method in six clickable steps with the model diagram, the referral rule (set five head CDRs and the
+`website/` is the interactive presentation site for Review 1, with the photo grading built in, so
+nothing runs in a separate app. It has 13 sections: the problem (a cup-to-disc ratio slider), expert
+disagreement (five experts' cup outlines you can switch on and off), objectives, data and splits, the
+method in six clickable steps with the model diagram, the referral rule (set five head CDRs and the
 widening factor and see the outcome), calibration (a coverage simulation), the results with charts
-(Chákṣu test, unseen camera, PAPILA, which claims hold), the live demo (shows whether the app is
-running, opens it or shows it inside the page, plus a tick-list for the demo order), the Sprint 1
-deliverables, limits and the roadmap, and a closing slide.
+(Chákṣu test, unseen camera, PAPILA, which claims hold), the **live demo** (section 5 above), the
+Sprint 1 deliverables, limits and the roadmap, and a closing slide. It needs no internet.
 
-**Start it together with the demo app (one command):**
+**On review day:**
 
-```
-cd Major-Project
-conda activate expertsplit
-python website/start_review.py
-```
+1. Before the panel arrives, open PowerShell and run, one line at a time:
+   ```
+   cd Major-Project
+   conda activate expertsplit
+   python website/start_review.py
+   ```
+2. Wait for "Model ready on the GPU" in PowerShell. The website is already open at
+   http://localhost:8000. Leave the PowerShell window open (minimise it).
+3. Go to **Live demo** and drop one photo once, so the model is warmed up. Keep 3 or 4 clean test
+   photos (including `test_Forus_107`) in a folder on the desktop.
+4. Go back to the start, press **F** for full screen and **P** for present mode. Move with **→** / **←**
+   (or Page Down / Page Up, which most clickers send); **Esc** leaves present mode.
+5. At **Live demo**, follow the "Demo order" list under the demo (tick each step as you go).
+6. Afterwards, press Ctrl+C in PowerShell to stop.
 
-This starts the Streamlit app in the background, serves the website at http://localhost:8000 and opens
-it in the browser. Leave the PowerShell window open; press Ctrl+C there to stop both.
-`python website/start_review.py --no-app` serves only the website. Without any command, double-clicking
-`website/index.html` also opens the site (everything works except showing the app inside the page;
-use "Open the app in a new tab" instead).
-
-**Presenting.**
-
-* Press **P** for present mode (one section per screen) and **F** for full screen. **→** / **←** (or
-  Page Down / Page Up, which most clickers send) move between sections; **Esc** leaves present mode.
-* On the Live demo section, the dot turns green when the app is running. "Open the app in a new tab"
-  is the safest way to demo; "Show it here" puts the app inside the page.
-* Before the panel arrives: start everything, upload one photo once so the model is warmed up, and put
-  3 or 4 clean test photos (including `test_Forus_107`) in a folder on the desktop.
-* If the app fails on the day, the website still shows every result; keep app screenshots in the slides
-  as a backup. The master notebook's Part 9 can also run the same demo in Colab on the CPU.
+**If something goes wrong:** if the dot in Live demo is red, read its message (usually the model files
+are not in `runs/`, or PowerShell was closed); run the command again. If port 8000 is busy, use
+`python website/start_review.py --port 8080`. Double-clicking `website/index.html` opens the site
+without the server: everything works except the live grading. Keep screenshots of a graded photo in
+the slides as a backup.
 
 **Changing it.** All numbers on the Results section are in `website/data.js`; all colours and fonts
 are in `website/theme.css` (one place to change the look). The other files are `index.html` (the text
-of each section), `style.css` (layout) and `app.js` (the interactive parts).
+of each section), `style.css` (layout), `app.js` (the interactive parts) and
+`expertsplit/webserver.py` (the grading).
 
 ## 7. Tests
 
@@ -352,9 +353,9 @@ of each section), `style.css` (layout) and `app.js` (the interactive parts).
 python -m pytest -q tests
 ```
 
-Thirteen automated tests run on synthetic photos with known CDRs (no patient data needed): zip streaming,
+Fourteen automated tests run on synthetic photos with known CDRs (no patient data needed): zip streaming,
 CDR accuracy, mask alignment, output size, PAPILA contours, the full train → predict → calibrate →
-app chain, unusable photos, resuming an interrupted training (also from a CPU checkpoint on a GPU), conformal coverage, and leaving impossible expert CDRs out of the reference. The master notebook runs them too (Part 2).
+app chain, the website grading an uploaded photo without saving anything, unusable photos, resuming an interrupted training (also from a CPU checkpoint on a GPU), conformal coverage, and leaving impossible expert CDRs out of the reference. The master notebook runs them too (Part 2).
 The manual demo checks are listed in [docs/functional_test_cases.md](docs/functional_test_cases.md).
 
 ## 8. Carbon measurement
@@ -427,11 +428,11 @@ On a 4 GB GPU, if you see "CUDA out of memory", add `--size 384`, or `--bs 2 --a
 | A step keeps getting cut off | Run it from its own notebook in `notebooks/steps/` instead of the master notebook |
 | `FileNotFoundError` for the Drive folder | Check the folder name and location, and the `DRIVE_FOLDER` line |
 | Demo says weights not found | Check the three downloaded files are in `runs/...` exactly as listed |
-| Demo crop misses the disc | Tick "Place the disc centre by hand" and move the sliders |
+| Demo crop misses the disc | Click on the disc in the photo to place its centre by hand |
 | `pip` fails with "Fatal error in launcher" on Windows | Use `python -m pip ...` (plain `pip` breaks when the user folder name has a space) |
-| A pasted command breaks across two lines, or Windows asks "How do you want to open this file?" | Press Esc, stop the app with Ctrl+C, and run the short command `streamlit run app/app.py` |
-| App page stays blank at first | The first start loads PyTorch and takes up to a couple of minutes; if it stays blank, check the PowerShell window for red error text |
-| Review website says the app isn't running | Start it (`streamlit run app/app.py` or `python website/start_review.py`), then press "Check again" |
+| A pasted command breaks across two lines, or Windows asks "How do you want to open this file?" | Press Esc, stop with Ctrl+C, and run the short command `python website/start_review.py` |
+| Live demo says the model is loading for a long time | The first start loads PyTorch and takes up to a couple of minutes; if it doesn't finish, check the PowerShell window for red error text |
+| Live demo says "this page was opened as a file" or "Can't reach the server" | Start it with `python website/start_review.py` and use the tab it opens (http://localhost:8000) |
 | Port 8000 already in use | `python website/start_review.py --port 8080` |
 
 ## 12. Data notes

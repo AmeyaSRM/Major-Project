@@ -58,14 +58,13 @@ window.ES_DATA = {
   ],
 
   checklist: [
-    "Upload a clean Chákṣu test photo: the locator finds the disc by itself",
-    "Point out the five heads' outlines: green disc, blue cup",
-    "Read the per-head CDRs, the band and the calibrated interval",
+    "Drop a clean Chákṣu test photo: the locator finds the disc by itself (gold box)",
+    "Point out the five heads' outlines on the crop: green disc, blue cup",
+    "Read the per-head CDRs, the band and the 90% interval on the chart",
     "Explain the outcome (most photos are borderline: review)",
-    "Upload test_Forus_107: a clear eye comes out as no referral",
-    "Change the camera in the sidebar: per-camera calibration",
-    "Tick \"Place the disc centre by hand\" and move the sliders",
-    "Show the analysis time under the result (under 1 second)",
-    "Point to the \"not a medical device\" notice at the top"
+    "Drop test_Forus_107: a clear eye comes out as no referral",
+    "Change the camera: per-camera calibration where it had enough photos",
+    "Click on the disc in the photo to place its centre by hand, then \"Find the disc again\"",
+    "Show the analysis time (under 1 second) and the notice under the demo"
   ]
 };

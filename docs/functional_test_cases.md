@@ -18,7 +18,7 @@ data with known CDRs) on 21 Dec 2026; rerun on the laptop and record the date. T
 | TC-10 | Camera shift repair | Shift test camera; Mondrian with 300 labelled target eyes | Coverage improves and reaches ≥ 87% | As expected | Pass |
 | TC-11 | Demo: upload a photo | Start app, upload a Chákṣu test photo | Disc/cup outlines of 5 heads, band, interval, outcome shown | Run on laptop | — |
 | TC-12 | Demo: referral rule | Photos with interval fully ≥ 0.6, fully < 0.6, straddling | refer / no referral / borderline: review | Run on laptop | — |
-| TC-13 | Demo: manual disc centre | Tick "Place the disc centre by hand", move sliders | Crop follows the chosen centre | Run on laptop | — |
+| TC-13 | Demo: manual disc centre | In the website's Live demo, click on the disc in the photo | Crop follows the chosen centre | Run on laptop | — |
 | TC-14 | Demo: response time | Upload a photo on the RTX 3050 | Result in under 5 s (time shown under the result) | Run on laptop | — |
 
 The app's start-up and full upload path were also checked on the build machine with an untrained

@@ -219,25 +219,64 @@
 <section id="demo" class="slide" data-nav="Live demo">
   <div class="wrap">
     <p class="kicker">Live demo</p>
-    <h2>The web app on this laptop</h2>
+    <h2>Grade a fundus photo, right here</h2>
     <div class="demo-bar card">
-      <div class="status"><span class="dot" id="appDot"></span><span id="appStatus">Checking the app…</span></div>
-      <div class="demo-buttons">
-        <a class="btn" id="openApp" href="http://localhost:8501" target="_blank" rel="noopener">Open the app in a new tab <span class="arrow">&#8599;</span></a>
-        <button class="btn btn-ghost" id="embedApp">Show it here</button>
-        <button class="btn btn-ghost" id="recheckApp">Check again</button>
+      <div class="status"><span class="dot" id="modelDot"></span><span id="modelStatus">Checking the model…</span></div>
+      <div class="demo-controls">
+        <label>Camera
+          <select id="cameraSel">
+            <option value="">unknown</option><option>Remidio</option><option>Forus</option><option>Bosch</option>
+          </select>
+        </label>
+        <button class="btn btn-ghost btn-small" id="autoCentre" disabled>Find the disc again</button>
       </div>
     </div>
-    <div class="grid-2 demo-grid">
-      <div class="card">
-        <h3>Demo order <span class="muted small">(tick as you go)</span></h3>
-        <ol class="checklist" id="checklist"></ol>
-        <button class="btn btn-ghost btn-small" id="resetChecklist">Clear ticks</button>
+
+    <div class="analyser">
+      <div class="card drop" id="dropZone" tabindex="0">
+        <input type="file" id="photoInput" accept=".jpg,.jpeg,.png,.tif,.tiff,image/*" hidden>
+        <div id="dropEmpty" class="drop-empty">
+          <p class="drop-title">Drop a fundus photo here</p>
+          <p class="muted small">or</p>
+          <button class="btn" id="pickPhoto">Choose a photo <span class="arrow">&#8599;</span></button>
+          <p class="muted small">JPG, PNG or TIFF. The photo is graded on this laptop and nothing is saved.</p>
+        </div>
+        <figure id="photoFig" class="photo-fig" hidden>
+          <div class="photo-wrap"><img id="photoImg" alt="Uploaded photo, cropped to the eye"><span id="clickMark" class="click-mark" hidden></span></div>
+          <figcaption class="small muted">The gold box is the 512 px crop around the disc. <b>Click on the disc</b> to place its centre by hand.</figcaption>
+        </figure>
       </div>
-      <div class="card frame-card" id="frameCard">
-        <p class="muted center-text" id="framePlaceholder">The app appears here after "Show it here".<br>Start it first with <code>streamlit run app/app.py</code>.</p>
+
+      <div class="card result" id="resultCard">
+        <p class="muted center-text" id="resultEmpty">The result appears here: the five heads' outlines, their CDRs, the band, the calibrated interval and the outcome.</p>
+        <div id="resultBody" hidden>
+          <div class="result-top">
+            <figure class="overlay-fig"><img id="overlayImg" alt="Disc crop with the five heads' outlines">
+              <figcaption class="small muted"><span class="sw disc"></span>disc &nbsp;<span class="sw cup"></span>cup, five heads</figcaption></figure>
+            <div class="result-side">
+              <p class="eyebrow-left">Outcome</p>
+              <div id="outcomeBadge" class="badge big-badge"></div>
+              <div class="stats-grid">
+                <div><span>CDR band (heads)</span><b id="rBand">–</b></div>
+                <div><span>90% interval</span><b id="rInterval">–</b></div>
+                <div><span>Head spread</span><b id="rSpread">–</b></div>
+                <div><span>Analysis time</span><b id="rTime">–</b></div>
+              </div>
+            </div>
+          </div>
+          <svg id="resultSvg" viewBox="0 0 520 120" class="interval-svg"></svg>
+          <div id="headChips" class="chips"></div>
+          <p class="small muted" id="resultNote"></p>
+        </div>
       </div>
     </div>
+
+    <details class="card demo-script">
+      <summary>Demo order (tick as you go)</summary>
+      <ol class="checklist" id="checklist"></ol>
+      <button class="btn btn-ghost btn-small" id="resetChecklist">Clear ticks</button>
+    </details>
+    <p class="small muted center-text">Research prototype for a college project. Not a medical device; every result needs a clinician.</p>
   </div>
 </section>
 
@@ -247,7 +286,7 @@
     <p class="kicker">Sprint 1 · what was delivered</p>
     <h2>Built, tested and documented</h2>
     <div class="cards-3">
-      <div class="card"><h3>Code</h3><ul class="points small"><li>Streaming data preparation for three datasets</li><li>Disc locator, five-head model, CDR layer, losses</li><li>Conformal calibration and camera test</li><li>Streamlit web app (about 0.8 s per photo on the RTX 3050)</li><li>13 automated tests, all passing</li></ul></div>
+      <div class="card"><h3>Code</h3><ul class="points small"><li>Streaming data preparation for three datasets</li><li>Disc locator, five-head model, CDR layer, losses</li><li>Conformal calibration and camera test</li><li>Photo grading built into this website (about 0.8 s per photo on the RTX 3050)</li><li>13 automated tests, all passing</li></ul></div>
       <div class="card"><h3>Training</h3><ul class="points small"><li>Free Colab T4, resumable after disconnects</li><li>Master notebook plus 14 step notebooks</li><li>Nothing is ever trained twice</li><li>All results saved in Google Drive</li></ul></div>
       <div class="card"><h3>Documents</h3><ul class="points small"><li>Product and sprint backlogs, daily scrum log</li><li>Architecture (HLD and LLD), functional document, UI design</li><li>23 functional test cases, TRL declaration</li><li>IEEE research article draft, carbon measurement set-up</li></ul></div>
     </div>

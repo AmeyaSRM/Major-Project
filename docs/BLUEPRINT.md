@@ -81,7 +81,8 @@ Major-Project/
     summarize.py                  results_summary.md for the paper and test cases
     inference.py                  one photo -> result (used by the app and the viewer)
     recordcheck.py                GRAPE photo / visual-field pairing check (Sprint 2)
-  app/app.py                      Streamlit demo web app
+  website/                        Review 1 website with the demo built in (python website/start_review.py)
+  app/app.py                      older Streamlit demo (same pipeline)
   tools/carbon_test_run.py        CodeCarbon measurement
   tests/                          13 automatic tests on made-up photos
   docs/                           this file and the other docs (see the table above)
@@ -183,7 +184,7 @@ Full details, commands and the list of "no referral" photos are in PROJECT_CONTE
 - [x] CPU: results report with the final numbers
 - [ ] CPU: review viewer (`9_review_viewer`) for the figures and screenshots
 - [ ] Laptop set-up (README section 5), download the three demo files, `git pull`
-- [ ] Run the app: `streamlit run app/app.py -- --ckpt runs/D_official/best.pt --locator runs/locator/best.pt --calibration runs/D_official/calibration.json`
+- [ ] Run the website with the demo: `python website/start_review.py`
 - [ ] Manual test cases TC12 to TC23 in `07_Functional_Test_Cases.xlsx` (TC16 "refer" isn't reached
       on the test set: record that honestly)
 - [ ] Screenshots: app (upload, result, no-referral result, manual centre, timing), viewer
