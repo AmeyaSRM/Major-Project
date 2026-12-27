@@ -59,7 +59,8 @@ def is_old(f: Path) -> bool:
     """True for a result file made before impossible expert CDRs were left out of the reference
     (conformal.clean_reference). Such files are remade; it needs no training and runs on the CPU."""
     f = Path(f)
-    if not f.exists():
+    marked = f.name in ("eval_test.json", "calibration.json") or f.name.endswith(".conformal.csv")
+    if not marked or not f.exists():
         return False
     if f.suffix == ".json":
         return "reference" not in json.loads(f.read_text())
