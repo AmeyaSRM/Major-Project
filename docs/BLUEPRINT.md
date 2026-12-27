@@ -137,7 +137,7 @@ pick the runtime first (Runtime > Change runtime type).
 | 6 | `steps/6_camera_test_A_Bosch` | Camera test, baseline, Bosch left out | T4 | about 75 min | 2 | to do, **paper only** |
 | 6 | `steps/6_camera_test_A_Forus` | Camera test, baseline, Forus left out | T4 | about 75 min | 2 | to do, **paper only** |
 | 6 | `steps/6_camera_test_A_Remidio` | Camera test, baseline, Remidio left out | T4 | about 25 min | 2 | to do, **paper only** |
-| 7 | `steps/7_results_report` | Writes `results_summary.md` | CPU | under a minute | any | **done**; run again once to pick up the fixed width column |
+| 7 | `steps/7_results_report` | Writes `results_summary.md` | CPU | under a minute | any | **done** (27 Dec, every width filled in) |
 | 8 | `steps/8_carbon_measurement` | CO₂ of one training epoch | T4 (CPU only as a test) | about 2 min | 1 | CPU test row done; **the T4 row is still to do** |
 | 9 | `steps/9_review_viewer` | Data, curves, results, the model on test photos | CPU | a few minutes | any | ready, run any time |
 | – | `ExpertSplit_Colab.ipynb` (master) | Everything in order, then the demo and the viewer | CPU | a few minutes once trained | – | ready |
@@ -145,8 +145,8 @@ pick the runtime first (Runtime > Change runtime type).
 **Run order from here (Review 1):**
 
 1. T4: `8_carbon_measurement` (about 2 minutes), for the carbon figure to report.
-2. CPU: the master notebook. It refreshes the result tables, writes the report and shows everything.
-   The upload box at the end only opens if you set `TRY_UPLOAD = True`, so Run all no longer stops there.
+2. CPU: `9_review_viewer` (or the master notebook) for the figures and screenshots. The results report
+   is already done. The upload box at the end only opens if you set `TRY_UPLOAD = True`.
 3. Download the three demo files for the laptop (`calibration.json` was remade on 27 Dec).
 4. Laptop: the demo and the manual test cases (section 6).
 
@@ -171,6 +171,7 @@ in PROJECT_CONTEXT.md section 6.)
 * Camera left out (global calibration): Bosch 84.0% (width 0.39), Forus 73.6% (0.37), Remidio 98.6%
   but very wide (0.61), because only 54 calibration photos from the other two cameras were available.
 * PAPILA (other hospital): 69.3% (41 of 488 photos had no disc found; 75.6% of the rest), width 0.48.
+  Baseline: 68.0%, width 0.45, 37 photos with no disc found.
 * Demo outcomes on the test set: 329 borderline, 7 no referral, 0 refer.
 
 ## 6. Review 1 checklist (9 January 2027)
@@ -179,7 +180,8 @@ Full details, commands and the list of "no referral" photos are in PROJECT_CONTE
 
 - [x] T4: `6_camera_test_D_Remidio`
 - [ ] T4: `8_carbon_measurement` (the CPU test row exists; the T4 row is the one to report)
-- [ ] CPU: master notebook once more (tables refresh with the fixed width column, report rewritten)
+- [x] CPU: results report with the final numbers
+- [ ] CPU: review viewer (`9_review_viewer`) for the figures and screenshots
 - [ ] Laptop set-up (README section 5), download the three demo files, `git pull`
 - [ ] Run the app: `streamlit run app/app.py -- --ckpt runs/D_official/best.pt --locator runs/locator/best.pt --calibration runs/D_official/calibration.json`
 - [ ] Manual test cases TC12 to TC23 in `07_Functional_Test_Cases.xlsx` (TC16 "refer" isn't reached

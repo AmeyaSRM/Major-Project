@@ -39,6 +39,29 @@ Step-by-step explanation of how it works (for the review panel): [docs/WALKTHROU
 Design (HLD/LLD): [docs/DESIGN.md](docs/DESIGN.md). Test cases: [docs/functional_test_cases.md](docs/functional_test_cases.md).
 Data audit: [docs/data_audit.md](docs/data_audit.md). Review 1 documents (backlogs, architecture, test cases, TRL, slides): [docs/review1/](docs/review1/).
 
+### Status and results (27 December 2026)
+
+All training for Review 1 is done: the disc locator, the full model (D), the Dice-only baseline (A)
+and the full model's camera test for all three cameras. Still to do: one carbon run on a T4 (about
+2 minutes), the review viewer and the laptop demo with its manual test cases, then the Review 1
+documents. The baseline's camera tests (about 3 hours on a T4) are for the paper only.
+
+Chákṣu official test set (336 photos), calibrated to cover all five experts on 90% of photos:
+
+| | Full model D | Baseline A |
+|---|---|---|
+| Coverage of the five-expert range | **90.5%** [86.9, 93.8] | 89.0% [85.4, 92.3] |
+| Mean interval width (CDR) | 0.365 | 0.350 |
+| Head spread vs expert spread (Spearman rho) | **0.39** | 0.24 |
+| Disc / cup Dice | 0.965 / 0.873 | 0.966 / 0.874 |
+| CDR error vs the experts' average | 0.031 | 0.031 |
+| PAPILA (other hospital): coverage, width, photos with no disc found | 69.3%, 0.477, 41 of 488 | 68.0%, 0.453, 37 of 488 |
+
+Camera test, full model (trained on two cameras, tested on the third, global calibration):
+Bosch 84.0% at width 0.390, Forus 73.6% at 0.368, Remidio 98.6% at 0.611 (2 photos with no disc found;
+the interval is wide because only 54 calibration photos come from the other two cameras).
+What these numbers do and don't show is in [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), section 6.
+
 ---
 
 ## 1. Repository layout
@@ -122,7 +145,7 @@ are each done only once, are:
 | Full model D | `runs/D_official/best.pt` | T4 | about 70 minutes (done) |
 | Baseline A | `runs/A_official/best.pt` | T4 | about 70 minutes (done) |
 | Evaluation, predictions, calibration | `runs/<model>_official/*.json, *.csv` | CPU or T4 | 5 minutes on a T4, about 2 hours on the CPU (done) |
-| Camera test, full model D (60 epochs) | `runs/loco_D/<camera>/` | T4 | Bosch and Forus about 75 minutes each (done), Remidio about 25 minutes |
+| Camera test, full model D (60 epochs) | `runs/loco_D/<camera>/` | T4 | Bosch and Forus about 75 minutes each, Remidio about 25 minutes (all done) |
 | Camera test, baseline A (60 epochs) | `runs/loco_A/<camera>/` | T4 | Bosch and Forus about 75 minutes each, Remidio about 25 minutes (paper only) |
 | Carbon measurement | `runs/carbon/carbon_logs/emissions.csv` | T4 for the real figure | about 2 minutes (a CPU test run also works) |
 | Results report, review viewer, demo | read only | CPU | a few minutes |
@@ -137,7 +160,7 @@ predictions and reports on the CPU, and skips any training that's still missing.
 
 With what's already in Drive, the only T4 time still needed is:
 
-* **for Review 1:** the full model's camera test with Remidio left out, about 25 minutes;
+* **for Review 1:** nothing more for training (all done on 27 Dec);
 * **for the paper:** the baseline's three camera tests, about 3 hours in total, each inside one
   free session (the longest is about 75 minutes, and training continues after a disconnect);
 * **for the carbon log:** one T4 epoch, about 2 minutes.

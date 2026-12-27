@@ -106,22 +106,22 @@ All code is on GitHub (`AmeyaSRM/Major-Project`). The main pieces:
 | `runs/loco_D/` Bosch, Forus, Remidio | all three done |
 | `runs/loco_A/` | not started (paper only, about 3 hours on a T4) |
 | `runs/carbon/` | CPU test row only; the T4 row (about 2 minutes) is still to do |
-| `runs/results_summary.md` | written; run the report again once to pick up the fixed width column |
+| `runs/results_summary.md` | done (27 Dec, with every width filled in) |
 
 All the trained models in Drive are good and are kept. The result tables refresh by themselves on the
-next CPU run of the master notebook (seconds, no training).
+results report whenever older code wrote them (seconds, no training).
 
 ## 6. Results (Chákṣu official test set, 336 photos)
 
 | | Full model D | Baseline A |
 |---|---|---|
-| Coverage of the full five-expert range (target 90%) | **90.5%** (95% CI 86.9 to 93.8) | 89.0% |
+| Coverage of the full five-expert range (target 90%) | **90.5%** (95% CI 86.9 to 93.8) | 89.0% (85.4 to 92.3) |
 | Average interval width (CDR) | 0.365 | 0.350 |
 | Coverage before calibration | 77.4% | 0.6% |
 | Heads' spread follows the experts' disagreement (Spearman rho) | **0.39** | 0.24 |
 | Disc / cup Dice | 0.965 / 0.873 | 0.966 / 0.874 |
 | CDR error vs the experts' average | 0.031 | 0.031 |
-| PAPILA coverage (other hospital) | 69.3% | 68.0% |
+| PAPILA coverage (other hospital) | 69.3% (width 0.477, 41 photos no disc) | 68.0% (width 0.453, 37 photos no disc) |
 
 Full model, more detail:
 
@@ -174,7 +174,7 @@ Done:
 Still to do before 9 January:
 
 * T4: the carbon notebook once (about 2 minutes) for the T4 row (US11).
-* CPU: the master notebook once more, to refresh the tables and the report.
+* CPU: the review viewer (`9_review_viewer`) for the figures and screenshots.
 * Laptop: set up, download the three demo files, run the app, do the manual test cases (TC12 to TC23).
 * Screenshots, then fill the documents: results, test results, carbon row, TRL level, names, register
   numbers, signatures, Planner and OneNote.
@@ -193,10 +193,9 @@ runtime before Run all.
 1. ~~`notebooks/steps/6_camera_test_D_Remidio`~~ done on 27 Dec.
 2. `notebooks/steps/8_carbon_measurement`, **T4 GPU**, about 2 minutes. This gives the carbon row to
    report (the CPU run only made a test row).
-3. `notebooks/ExpertSplit_Colab.ipynb` (master), **CPU**. It refreshes the result tables, writes
-   `results_summary.md`, and shows all the pictures. The upload box at the end only opens when you set
-   `TRY_UPLOAD = True` and run that cell, so Run all doesn't stop there any more.
-4. `notebooks/steps/9_review_viewer`, **CPU**, whenever you want to look at the results again.
+3. ~~`notebooks/steps/7_results_report`~~ done on 27 Dec, every width filled in.
+4. `notebooks/steps/9_review_viewer` (or the master notebook), **CPU**, for the figures and
+   screenshots. The upload box at the end only opens when you set `TRY_UPLOAD = True`.
 
 If any notebook says "No GPU in this session, and this notebook trains a model", the free T4 time is
 used up for now; try again later. Nothing is lost.
