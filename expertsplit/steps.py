@@ -56,8 +56,9 @@ def py(args: str) -> None:
 
 
 def is_old(f: Path) -> bool:
-    """True for a result file made before impossible expert CDRs were left out of the reference
-    (conformal.clean_reference). Such files are remade; it needs no training and runs on the CPU."""
+    """True for a result file made with older code: before impossible expert CDRs were left out of the
+    reference (conformal.clean_reference), or before photos without an interval were counted separately.
+    Such files are remade; it needs no training and runs on the CPU."""
     f = Path(f)
     marked = f.name in ("eval_test.json", "calibration.json") or f.name.endswith(".conformal.csv")
     if not marked or not f.exists():
@@ -65,7 +66,8 @@ def is_old(f: Path) -> bool:
     if f.suffix == ".json":
         return "reference" not in json.loads(f.read_text())
     with open(f) as fh:
-        return "reference" not in fh.readline()
+        head = fh.readline()
+    return "reference" not in head or "no_interval" not in head
 
 
 def epochs_done(run: Path) -> int:
@@ -395,8 +397,11 @@ class Project:
                     rows.append({"step": f"camera test {v}, {cam} left out", "folder": f"runs/{d}", "state": "finished"})
                 else:
                     add(f"camera test {v}, {cam} left out", d, total=LOCO_EPOCHS[v])
+        log = self.runs / "carbon/carbon_logs/emissions.csv"
+        text = log.read_text() if log.exists() else ""
         rows.append({"step": "carbon measurement", "folder": "runs/carbon",
-                     "state": "finished" if (self.runs / "carbon/carbon_logs/emissions.csv").exists() else "not started"})
+                     "state": "finished (T4 epoch)" if "t4-one-epoch" in text else
+                              "CPU test only, run once on a T4" if text else "not started"})
         rows.append({"step": "results report", "folder": "runs/results_summary.md",
                      "state": "finished" if (self.runs / "results_summary.md").exists() else "not started"})
         return pd.DataFrame(rows)

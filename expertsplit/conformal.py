@@ -159,8 +159,13 @@ def metrics(test: pd.DataFrame, lo, hi, n_boot: int = 1000, seed: int = 0, refer
     cov = ((lo <= y_min) & (hi >= y_max)).astype(float)
     width = np.clip(hi - lo, 0, None)
     disagree = y_max - y_min
-    res = {"n": int(ok.sum()), "coverage": float(np.mean(cov[ok])), "width": float(np.mean(width[ok])),
-           "median_width": float(np.median(width[ok]))}
+    # a photo where no disc was found has no interval (NaN). It counts as a miss for coverage, and
+    # widths are averaged over the photos that do have an interval; the count is reported.
+    has = ~np.isnan(width)
+    res = {"n": int(ok.sum()), "coverage": float(np.mean(cov[ok])),
+           "width": float(np.mean(width[ok & has])) if (ok & has).any() else float("nan"),
+           "median_width": float(np.median(width[ok & has])) if (ok & has).any() else float("nan"),
+           "no_interval": int((ok & ~has).sum())}
     # coverage by disagreement tercile
     if ok.sum() >= 6:
         t1, t2 = np.quantile(disagree[ok], [1 / 3, 2 / 3])
@@ -177,7 +182,7 @@ def metrics(test: pd.DataFrame, lo, hi, n_boot: int = 1000, seed: int = 0, refer
         pick = rng.choice(up, len(up), replace=True)
         ii = np.concatenate([idx_by[p] for p in pick])
         covs.append(cov[ii].mean())
-        wids.append(width[ii].mean())
+        wids.append(np.nanmean(width[ii]))
     res["coverage_ci"] = [float(np.quantile(covs, 0.025)), float(np.quantile(covs, 0.975))]
     res["width_ci"] = [float(np.quantile(wids, 0.025)), float(np.quantile(wids, 0.975))]
     # referral: refer if the whole interval is above t, no referral if below, else borderline (review)

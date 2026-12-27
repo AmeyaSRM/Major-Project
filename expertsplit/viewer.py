@@ -39,13 +39,12 @@ def _manifests(p: Project) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- data
-def dataset_overview(p: Project) -> pd.DataFrame:
+def dataset_overview(p: Project) -> None:
     """How many photos of each dataset, camera and split went into the project."""
     df = _manifests(p)
     t = (df.assign(split=df.official_split.fillna("-"))
            .groupby(["dataset", "camera", "split"], dropna=False).size().rename("photos").reset_index())
     _show(t)
-    return t
 
 
 def _crop(img: np.ndarray, cx: float, cy: float, frac: float = CROP_FRAC):
@@ -144,7 +143,7 @@ def training_curves(p: Project):
 
 
 # ---------------------------------------------------------------- results
-def results_table(p: Project) -> pd.DataFrame:
+def results_table(p: Project) -> None:
     """The main numbers: segmentation quality, CDR error and how often the interval covers the experts."""
     rows = []
     for v in MODELS:
@@ -186,7 +185,6 @@ def results_table(p: Project) -> pd.DataFrame:
     if cam:
         print("\nCamera test: trained on two cameras, tested on the third")
         _show(pd.DataFrame(cam))
-    return t
 
 
 def interval_plot(p: Project, variant: str = "D", n: int = 80, seed: int = 0):

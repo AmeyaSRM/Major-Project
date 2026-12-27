@@ -27,14 +27,17 @@ def fmt_cov(r):
 
 
 def table(df, title):
-    lines = [f"\n### {title}\n", "| Method | Calibration | n | Coverage of expert range [95% CI] | Mean width | Coverage, top-third disagreement |",
-             "|---|---|---|---|---|---|"]
+    lines = [f"\n### {title}\n", "| Method | Calibration | n | Coverage of expert range [95% CI] | Mean width | "
+             "Coverage, top-third disagreement | No disc found |",
+             "|---|---|---|---|---|---|---|"]
     for m, mode in MAIN:
         r = df[(df.method == m) & (df["mode"] == mode)]
         if len(r):
             r = r.iloc[0]
             hd = r.get("coverage_high_disagreement", float("nan"))
-            lines.append(f"| {m} | {mode} | {int(r.n)} | {fmt_cov(r)} | {f3(r.width)} | {f3(hd)} |")
+            ni = r.get("no_interval", float("nan"))
+            lines.append(f"| {m} | {mode} | {int(r.n)} | {fmt_cov(r)} | {f3(r.width)} | {f3(hd)} | "
+                         f"{'n/a' if ni != ni else int(ni)} |")
     return lines
 
 
@@ -45,7 +48,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     R = Path(a.runs)
     L = ["# ExpertSplit results", "", "Target coverage 0.90 (alpha = 0.1). Coverage = share of test eyes whose whole "
-         "five-expert CDR range lies inside the interval. Widths are in CDR units."]
+         "five-expert CDR range lies inside the interval. Widths are in CDR units. A photo where no optic disc "
+         "was found gets no interval: it counts as a miss for coverage, and widths average over the other photos "
+         "(the last column gives how many)."]
     loc = R / "locator" / "done.txt"
     if loc.exists():
         L.append(f"\nDisc locator: {loc.read_text().strip()} (validation).")
