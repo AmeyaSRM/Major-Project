@@ -31,9 +31,8 @@ MANIFESTS = {"manifest_chaksu_train.csv": 900, "manifest_chaksu_test.csv": 300,
 
 # training settings used for every model in the paper; changing them means retraining
 EPOCHS = 60
-# camera test: the full model keeps 60 epochs (two of its three cameras were already trained that way);
-# the baseline uses 40 to save free GPU time. The full model's own curves stop improving by epoch 35-40.
-LOCO_EPOCHS = {"D": 60, "A": 40}
+# camera test: both models get the same 60 epochs as the main training, so the comparison stays fair
+LOCO_EPOCHS = {"D": EPOCHS, "A": EPOCHS}
 LOCATOR_EPOCHS = 30
 TRAIN_ARGS = "--bs 8 --accum 1 --amp --pretrained --workers 2"
 LOCATOR_ARGS = "--bs 8 --amp --pretrained"
@@ -54,6 +53,18 @@ def sh(cmd: str) -> None:
 def py(args: str) -> None:
     """Run one of the project's modules with the same Python as the notebook."""
     sh(f'cd "{CODE}" && "{sys.executable}" -m {args}')
+
+
+def is_old(f: Path) -> bool:
+    """True for a result file made before impossible expert CDRs were left out of the reference
+    (conformal.clean_reference). Such files are remade; it needs no training and runs on the CPU."""
+    f = Path(f)
+    if not f.exists():
+        return False
+    if f.suffix == ".json":
+        return "reference" not in json.loads(f.read_text())
+    with open(f) as fh:
+        return "reference" not in fh.readline()
 
 
 def epochs_done(run: Path) -> int:
@@ -235,9 +246,11 @@ class Project:
            f'{TRAIN_ARGS} --resume --out "{out}"')
 
     def _once(self, out: Path, args: str, redo: bool) -> None:
-        if out.exists() and not redo:
+        if out.exists() and not redo and not is_old(out):
             print("  already done, loaded from Drive:", out.name)
         else:
+            if is_old(out):
+                print(f"  remaking {out.name} with the cleaned expert reference")
             py(args)
 
     def evaluate(self, variant: str, redo: bool = False) -> None:
@@ -250,7 +263,7 @@ class Project:
             return
         ck, d = f'"{r}/best.pt"', f'"{self.data}"'
         print(f"Evaluating the {MODELS[variant]}")
-        if not (r / "preds_papila.conformal.csv").exists():
+        if not (r / "preds.csv").exists():
             self._cpu_note("the evaluation", "about 2 hours per model (5 minutes on a T4)")
         self._once(r / "eval_test.json", f'expertsplit.evaluate --ckpt {ck} --data {d} --role test '
                    f'--out "{r}/eval_test.json"', redo)
@@ -270,7 +283,11 @@ class Project:
         """Leave one camera out: train on the other two cameras, test on this one."""
         d = self.runs / f"loco_{variant}" / camera
         n_ep = LOCO_EPOCHS[variant]
-        if (d / "preds.conformal.csv").exists():
+        if is_old(d / "preds.conformal.csv"):
+            print(f"Camera test {variant} / {camera}: remaking the coverage table with the cleaned expert reference")
+            py(f'expertsplit.calibrate --preds "{d}/preds.csv" --modes none global mondrian weighted '
+               f'--target-labelled {LOCO_TARGET_LABELLED}')
+        elif (d / "preds.conformal.csv").exists():
             print(f"Camera test {variant} / {camera} already finished, results loaded from Drive")
         else:
             if (d / "done.txt").exists():
@@ -301,7 +318,11 @@ class Project:
     def carbon(self, redo: bool = False) -> None:
         """Measure the energy and CO2 of one training epoch with CodeCarbon (done once)."""
         log = self.runs / "carbon" / "carbon_logs" / "emissions.csv"
-        if log.exists() and not redo:
+        exp = "t4-one-epoch" if self.gpu is not False else "cpu-test-48-photos"
+        done = log.exists() and exp in log.read_text()
+        if log.exists() and "t4-one-epoch" in log.read_text():
+            done = True      # a real T4 epoch is the number to report, so nothing more is needed
+        if done and not redo:
             print("Carbon measurement already done:")
             print(log.read_text())
             return
@@ -312,11 +333,13 @@ class Project:
         if self.gpu is False:
             # a whole epoch on the CPU takes about 17 minutes, so measure 48 photos and say so
             extra = " --max-train 48"
-            print("No GPU: measuring one short epoch on the CPU (48 training photos). "
-                  "Note in the carbon log that this was a CPU test run.")
+            print("No GPU: measuring one short epoch on the CPU (48 training photos). This only shows that the "
+                  "measurement works; it is not the cost of training. Run this step once on a T4 for the real "
+                  "figure (about 2 minutes), which is the one to report.")
         cmd = (f'cd "{self.code}" && "{sys.executable}" -m expertsplit.train --data "{self.data}" --fold official '
                f'--variant D --epochs 1 --warmup-dice-epochs 0 {TRAIN_ARGS}{extra} --out "{tmp}"')
-        sh(f'cd "{self.runs}/carbon" && "{sys.executable}" "{self.code}/tools/carbon_test_run.py" --train \'{cmd}\'')
+        sh(f'cd "{self.runs}/carbon" && "{sys.executable}" "{self.code}/tools/carbon_test_run.py" '
+           f'--experiment-id {exp} --train \'{cmd}\'')
         print(log.read_text())
 
     def demo_files(self) -> list[Path]:

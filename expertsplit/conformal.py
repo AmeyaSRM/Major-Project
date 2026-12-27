@@ -41,6 +41,29 @@ def weighted_quantile(scores, w_cal, w_test, alpha: float) -> np.ndarray:
     return out
 
 
+# A vertical CDR above 1 means the expert's cup mask is taller than their disc mask, which can't be
+# right (usually a cup mask saved inverted). Such values are left out of the reference range.
+MAX_CDR = 1.0
+
+
+def clean_reference(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Leave out impossible expert CDRs (> MAX_CDR) and recompute each photo's expert range."""
+    cols = [f"y_e{e}" for e in range(1, 6) if f"y_e{e}" in df]
+    if not cols:
+        return df, 0
+    df = df.copy()
+    y = np.array(df[cols].to_numpy(float))
+    bad = y > MAX_CDR
+    y[bad] = np.nan
+    df[cols] = y
+    with np.errstate(all="ignore"):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            df["y_min"], df["y_max"] = np.nanmin(y, 1), np.nanmax(y, 1)
+    return df, int(bad.sum())
+
+
 def heads(df: pd.DataFrame, prefix="pred_e") -> np.ndarray:
     return df[[f"{prefix}{e}" for e in range(1, 6)]].to_numpy(float)
 

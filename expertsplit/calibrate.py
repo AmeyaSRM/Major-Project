@@ -15,7 +15,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from .conformal import available_methods, calibrate, domain_weights, metrics
+from .conformal import MAX_CDR, available_methods, calibrate, clean_reference, domain_weights, metrics
 
 
 def main(argv=None):
@@ -44,6 +44,9 @@ def main(argv=None):
         a.test_role = "external_test"
         if need_feats:
             feats = np.vstack([feats, np.load(a.test_preds + ".feat.npy")])
+    df, n_bad = clean_reference(df)
+    if n_bad:
+        print(f"left out {n_bad} expert CDRs above {MAX_CDR} (cup mask taller than disc mask)")
     if a.trim:
         y = df[[f"y_e{e}" for e in range(1, 6)]].to_numpy(float)
         ys = np.sort(y, 1)
@@ -77,6 +80,7 @@ def main(argv=None):
             m = metrics(test, lo, hi, a.n_boot, a.seed)
             rows.append({"method": method, "mode": mode, **{k: (json.dumps(v) if isinstance(v, list) else v) for k, v in m.items()}})
     res = pd.DataFrame(rows)
+    res["reference"] = "cleaned"          # impossible expert CDRs left out (see conformal.clean_reference)
     base = a.test_preds or a.preds
     out = base.replace(".csv", "") + (".trim" if a.trim else "") + ".conformal.csv"
     res.to_csv(out, index=False)
@@ -88,10 +92,10 @@ def main(argv=None):
               f"(need at least {int(np.ceil(1 / a.alpha)) - 1} images per group).")
     print("->", out)
     if a.export:
-        export_calibration(cal, a.alpha, a.export)
+        export_calibration(cal, a.alpha, a.export, n_bad)
 
 
-def export_calibration(cal, alpha, path):
+def export_calibration(cal, alpha, path, n_bad=0):
     """Save q for range_scaled (global and per camera) so the app can widen bands without the data."""
     from .conformal import base_band, range_scores, conformal_quantile
     lo, hi, sc = base_band(cal, "range_scaled")
@@ -99,7 +103,8 @@ def export_calibration(cal, alpha, path):
     d = {"method": "range_scaled", "alpha": alpha, "delta": 0.02, "n_calib": int(len(cal)),
          "q_global": conformal_quantile(s, alpha),
          "q_camera": {c: conformal_quantile(s[(cal.camera == c).to_numpy()], alpha) for c in sorted(cal.camera.unique())},
-         "n_camera": {c: int((cal.camera == c).sum()) for c in sorted(cal.camera.unique())}}
+         "n_camera": {c: int((cal.camera == c).sum()) for c in sorted(cal.camera.unique())},
+         "reference": "cleaned", "expert_cdrs_left_out": n_bad}
     json.dump(d, open(path, "w"), indent=2)
     print("calibration ->", path, d)
 

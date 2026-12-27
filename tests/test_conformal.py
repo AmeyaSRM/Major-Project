@@ -54,3 +54,14 @@ def test_shift_and_weighted():
 
 if __name__ == "__main__":
     test_coverage(); test_quantile_edge(); test_shift_and_weighted(); print("conformal tests passed")
+
+
+def test_impossible_expert_cdr_left_out():
+    """An expert CDR above 1 (cup mask taller than disc mask) must not set the reference range."""
+    import pandas as pd
+    from expertsplit.conformal import clean_reference
+    df = pd.DataFrame({"y_e1": [0.5, 2.4], "y_e2": [0.6, 0.55], "y_e3": [0.4, 0.6],
+                       "y_e4": [0.5, 0.5], "y_e5": [0.45, 1.7], "y_min": [0.4, 0.5], "y_max": [0.6, 2.4]})
+    out, n = clean_reference(df)
+    assert n == 2
+    assert list(out.y_max.round(2)) == [0.6, 0.6] and list(out.y_min.round(2)) == [0.4, 0.5]

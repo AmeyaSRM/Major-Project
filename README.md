@@ -33,6 +33,7 @@ This is a research prototype for an academic project, not a medical device.
 10. [Troubleshooting](#10-troubleshooting)
 11. [Data notes](#11-data-notes)
 
+**Project context, decisions, current results and next steps (start here):** [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md).
 Step-by-step explanation of how it works (for the review panel): [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
 Design (HLD/LLD): [docs/DESIGN.md](docs/DESIGN.md). Test cases: [docs/functional_test_cases.md](docs/functional_test_cases.md).
 Data audit: [docs/data_audit.md](docs/data_audit.md). Review 1 documents (backlogs, architecture, test cases, TRL, slides): [docs/review1/](docs/review1/).
@@ -121,8 +122,8 @@ are each done only once, are:
 | Baseline A | `runs/A_official/best.pt` | T4 | about 70 minutes (done) |
 | Evaluation, predictions, calibration | `runs/<model>_official/*.json, *.csv` | CPU or T4 | 5 minutes on a T4, about 2 hours on the CPU (done) |
 | Camera test, full model D (60 epochs) | `runs/loco_D/<camera>/` | T4 | Bosch and Forus about 75 minutes each (done), Remidio about 25 minutes |
-| Camera test, baseline A (40 epochs) | `runs/loco_A/<camera>/` | T4 | Bosch and Forus about 50 minutes each, Remidio about 15 minutes (paper only) |
-| Carbon measurement | `runs/carbon/carbon_logs/emissions.csv` | CPU or T4 | a few minutes |
+| Camera test, baseline A (60 epochs) | `runs/loco_A/<camera>/` | T4 | Bosch and Forus about 75 minutes each, Remidio about 25 minutes (paper only) |
+| Carbon measurement | `runs/carbon/carbon_logs/emissions.csv` | T4 for the real figure | about 2 minutes (a CPU test run also works) |
 | Results report, review viewer, demo | read only | CPU | a few minutes |
 
 ### Saving free GPU time
@@ -136,12 +137,13 @@ predictions and reports on the CPU, and skips any training that's still missing.
 With what's already in Drive, the only T4 time still needed is:
 
 * **for Review 1:** the full model's camera test with Remidio left out, about 25 minutes;
-* **for the paper:** the baseline's three camera tests, about 2 hours in total, each well inside one
-  free session (the longest is about 50 minutes).
+* **for the paper:** the baseline's three camera tests, about 3 hours in total, each inside one
+  free session (the longest is about 75 minutes, and training continues after a disconnect);
+* **for the carbon log:** one T4 epoch, about 2 minutes.
 
-The baseline's camera test uses 40 epochs instead of 60. The full model's curves stop improving by
-epoch 35 to 40, so this costs the baseline almost nothing; the results table lists the epochs so it
-can be reported in the paper.
+Both models get the same 60 epochs in the camera test, as in the main training, so the comparison is
+fair. The carbon step also runs on the CPU, but that row (labelled `cpu-test-48-photos`) only shows the
+measurement works; the T4 row (`t4-one-epoch`) is the figure to report.
 
 ### Which notebook to open
 

@@ -21,6 +21,7 @@ from scipy.stats import spearmanr
 from torch.utils.data import DataLoader
 
 from .cdr import hard_vcdr
+from .conformal import MAX_CDR
 from .data import DiscCropDataset, load_manifests
 from .predict import load
 from .train import CHAKSU
@@ -64,8 +65,14 @@ def main(argv=None):
         P.append(hard_vcdr(md, mc).cpu())
     valid = torch.cat(V).numpy() > 0
     pred = torch.cat(P).numpy()
-    y = df[[f"cdr_e{e}" for e in range(1, 6)]].to_numpy(float)
-    res = {"n_images": int(len(df)), "role": a.role, "per_expert": {}}
+    y = np.array(df[[f"cdr_e{e}" for e in range(1, 6)]].to_numpy(float))
+    # an expert CDR above 1 means that expert's cup mask is taller than their disc mask (a broken
+    # annotation), so that expert is left out for that photo, for Dice as well as CDR
+    bad = y > MAX_CDR
+    y[bad] = np.nan
+    valid &= ~bad
+    res = {"n_images": int(len(df)), "role": a.role, "reference": "cleaned",
+           "expert_annotations_left_out": int(bad.sum()), "per_expert": {}}
     for e in range(5):
         ok = valid[:, e] & np.isfinite(y[:, e]) & np.isfinite(pred[:, e])
         res["per_expert"][f"expert_{e+1}"] = {

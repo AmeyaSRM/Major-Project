@@ -16,10 +16,11 @@ from codecarbon import OfflineEmissionsTracker
 ap = argparse.ArgumentParser()
 ap.add_argument("--train", default=None, help="command to measure, e.g. one training epoch")
 ap.add_argument("--seconds", type=int, default=60, help="length of the built-in test workload")
+ap.add_argument("--experiment-id", default="review1-test-run", help="label saved with the row in emissions.csv")
 args = ap.parse_args()
 
 os.makedirs("carbon_logs", exist_ok=True)
-tracker = OfflineEmissionsTracker(project_name="ExpertSplit", experiment_id="review1-test-run",
+tracker = OfflineEmissionsTracker(project_name="ExpertSplit", experiment_id=args.experiment_id,
                                   country_iso_code="IND", output_dir="carbon_logs", log_level="warning",
                                   measure_power_secs=5)
 tracker.start()
