@@ -23,7 +23,7 @@ This is a research prototype for an academic project, not a medical device.
 
 1. [Repository layout](#1-repository-layout)
 2. [Google Drive setup](#2-google-drive-setup)
-3. [Run everything in Colab (one notebook)](#3-run-everything-in-colab-one-notebook)
+3. [Run it in Colab](#3-run-it-in-colab)
 4. [What you get in Drive](#4-what-you-get-in-drive)
 5. [Run the demo on your laptop](#5-run-the-demo-on-your-laptop)
 6. [Tests](#6-tests)
@@ -42,8 +42,13 @@ Data audit: [docs/data_audit.md](docs/data_audit.md). Review 1 documents (backlo
 ## 1. Repository layout
 
 ```
-notebooks/ExpertSplit_Colab.ipynb   THE notebook: data prep, training, evaluation, calibration,
-                                    camera test, results, carbon, RecordCheck preview
+notebooks/ExpertSplit_Colab.ipynb   master notebook: runs every step in order, loads whatever is already
+                                    in Drive, trains only what's missing, then shows the results
+notebooks/steps/                    one small notebook per long step (locator, each model, each camera test,
+                                    report, carbon, review viewer), for shorter separate sessions
+expertsplit/steps.py                the steps the notebooks call; each checks Drive before doing any work
+expertsplit/viewer.py               pictures and tables for the review (photos with expert outlines,
+                                    training curves, results, intervals, the model on test photos)
 expertsplit/prep/chaksu.py          Chákṣu zips -> 1280 px photos + five expert label PNGs (streamed)
 expertsplit/prep/papila.py          PAPILA (two experts, contour files) -> same format
 expertsplit/prep/grape.py           GRAPE photos, outlines, visual fields -> same format + VF table
@@ -78,48 +83,90 @@ Keep the raw datasets in one folder at the top of *My Drive* called **`Major Pro
 | `PAPILA.zip` | PAPILA |
 | `CFPs.rar`, `json.rar`, `ROI images.rar`, `VF and clinical information.xlsx` | GRAPE |
 
-The notebook creates `Major Project 27/ExpertSplit/` and writes everything there. If your folder is
-somewhere else, change `MP` in the first code cell of the notebook.
+The notebooks create `Major Project 27/ExpertSplit/` and write everything there.
 
-## 3. Run everything in Colab (one notebook)
+**Running it from another Google account** (for example a friend helping with training): every
+notebook has the same first code cell, and only its two lines marked `specific to my ...` need
+changing:
 
-1. Open the notebook straight from GitHub:
-   https://colab.research.google.com/github/AmeyaSRM/Major-Project/blob/main/notebooks/ExpertSplit_Colab.ipynb
-   (or File > Open notebook > GitHub > `AmeyaSRM/Major-Project`). Save a copy to Drive if you want
-   your outputs kept with it: File > Save a copy in Drive.
-2. **Runtime > Change runtime type > T4 GPU.**
-3. **Runtime > Run all.** Allow Drive access when asked.
+```python
+DRIVE_FOLDER = '/content/drive/MyDrive/Major Project 27'    # specific to my Drive: folder with the raw datasets
+REPO = 'https://github.com/AmeyaSRM/Major-Project.git'       # specific to my GitHub: where the code is
+```
 
-The first code cell holds the settings:
+If the folder is shared with them, they can right-click it in Drive > Organise > Add shortcut to
+*My Drive*; then the same `DRIVE_FOLDER` line works unchanged and their results land in the same
+`runs/` folder.
 
-| Setting | Default | Meaning |
+## 3. Run it in Colab
+
+### Nothing is ever trained twice
+
+Every step first looks in `Major Project 27/ExpertSplit/runs/`:
+
+* **finished** (its `done.txt` or result file is there): it is loaded or skipped, nothing is trained;
+* **partly done** (Colab disconnected or the GPU time ran out): training continues from the last
+  saved epoch, because every epoch is saved to Drive;
+* **not started**: only then is it trained.
+
+So after a disconnect, just open the same notebook again and Run all. The things that take long, and
+are each done only once, are:
+
+| Step | Saved in Drive | Time on a T4 |
 |---|---|---|
-| `MP` | `/content/drive/MyDrive/Major Project 27` | Drive folder with the raw datasets |
-| `REBUILD_DATA` | `False` | rebuild the small dataset even if it already exists |
-| `RUN_LOCO` | `True` | run the leave-one-camera-out test (the longest part) |
-| `RUN_CARBON` | `True` | measure one training epoch with CodeCarbon |
-| `RUN_RECORDCHECK` | `False` | RecordCheck preview on GRAPE |
-| `EPOCHS` | `60` | training epochs (early stopping usually ends sooner) |
+| Small dataset | `expertsplit-data.zip` | about 1 hour (no GPU needed) |
+| Disc locator | `runs/locator/best.pt` | about 30 minutes |
+| Disc centres for every photo | `runs/locator/centres.csv` | about 3 minutes |
+| Full model D | `runs/D_official/best.pt` | about 70 minutes |
+| Baseline A | `runs/A_official/best.pt` | about 70 minutes |
+| Evaluation, predictions, calibration | `runs/<model>_official/*.json, *.csv` | about 5 minutes per model |
+| Camera test, Bosch or Forus left out | `runs/loco_<model>/<camera>/` | about 75 minutes each |
+| Camera test, Remidio left out | `runs/loco_<model>/Remidio/` | about 25 minutes |
+| Carbon measurement | `runs/carbon/carbon_logs/emissions.csv` | about 3 minutes |
 
-What runs, in order:
+Without a GPU, one epoch takes about 17 minutes instead of about one, so the step notebooks stop at the
+start if Colab gives no GPU. The master notebook and the viewer still run without one: they load and
+show what's saved and skip any training.
 
-| Part | Step | Skipped automatically when |
-|---|---|---|
-| 0 | Mount Drive, fresh copy of this repository, GPU check | — |
-| 1 | Build the small dataset from the raw zips (streams them; never unzips Chákṣu at full size) | `expertsplit-data.zip` is already in Drive |
-| 2 | Unpack the small dataset; run the tests | already unpacked in this session |
-| 3 | Train the disc locator | already trained |
-| 4 | Train the full model (D) and the Dice-only baseline (A) | already finished |
-| 5 | Evaluate, calibrate, check PAPILA | — |
-| 6 | Leave-one-camera-out for D and A | cameras already finished |
-| 7 | Write `results_summary.md` | — |
-| 8 | Carbon measurement | `RUN_CARBON = False` |
-| 9 | Check the three files the laptop demo needs | — |
-| 10 | RecordCheck preview | `RUN_RECORDCHECK = False` |
+### Which notebook to open
 
-**If Colab disconnects** (free sessions do): reconnect, choose the T4 GPU again if needed, and
-Run all. Finished parts are skipped and training continues from the last saved epoch
-(checkpoints are written to Drive after every epoch).
+Open any notebook straight from GitHub: in Colab, File > Open notebook > GitHub > `AmeyaSRM/Major-Project`,
+or use the *Open in Colab* button at the top of each notebook. Then Runtime > Change runtime type >
+**T4 GPU**, and Runtime > **Run all**.
+
+| Notebook | When to use it |
+|---|---|
+| `notebooks/ExpertSplit_Colab.ipynb` | The master notebook. Runs every step in order and finishes by loading the trained model and showing the results. Once everything is trained, a Run all takes a few minutes and is what to open for the review demo |
+| `notebooks/steps/1_build_dataset` | Only if the dataset zip has to be rebuilt (already done) |
+| `notebooks/steps/2_disc_locator` | Disc locator and disc centres |
+| `notebooks/steps/3_train_full_model_D` | Full model |
+| `notebooks/steps/4_train_baseline_A` | Baseline |
+| `notebooks/steps/5_evaluate_models` | Test scores, calibration, PAPILA check (after 2, 3 and 4) |
+| `notebooks/steps/6_camera_test_<D or A>_<camera>` | Six notebooks, one leave-one-camera-out training each (after 2) |
+| `notebooks/steps/7_results_report` | All numbers in `runs/results_summary.md` (no GPU) |
+| `notebooks/steps/8_carbon_measurement` | CO₂ of one training epoch |
+| `notebooks/steps/9_review_viewer` | Everything for the review panel, see below (no GPU) |
+
+Order: 1, 2, then 3 and 4 in any order, 5, then the six camera tests in any order, then 7. Each step
+notebook is short enough to finish in one Colab session, so a disconnect costs at most one epoch.
+They can also run at the same time in separate sessions, since they save to different folders. On a
+free account Colab usually allows only one GPU session at a time, so in practice that means one
+after another, or one on your account and one on a friend's (with the shared folder as above).
+
+Every cell has a short explanation above it saying what it does and how long it takes.
+
+### What the review viewer shows
+
+`notebooks/steps/9_review_viewer` (also the end of the master notebook) reads Drive only and shows:
+
+* a status table: which steps are finished, partly done or not started;
+* how many photos each dataset, camera and split has;
+* training photos with what each of the five experts marked (disc and cup outlines, one colour per expert);
+* the training curves of every model (validation loss and CDR error per epoch);
+* the results tables: Dice, CDR error, coverage and interval width, PAPILA, the camera test;
+* test photos with the expert range next to the model's 90% interval;
+* the trained model run on test photos it never saw, next to the experts' outlines;
+* an upload box to grade any photo live.
 
 ## 4. What you get in Drive
 
@@ -127,6 +174,7 @@ Run all. Finished parts are skipped and training continues from the last saved e
 Major Project 27/ExpertSplit/
   expertsplit-data.zip            the small dataset (about 0.4 GB)
   runs/locator/best.pt            disc locator
+  runs/locator/centres.csv        disc centre of every photo (found once by the locator)
   runs/D_official/best.pt         full model           <- demo
   runs/D_official/calibration.json 90% calibration     <- demo
   runs/D_official/eval_test.json  Dice and CDR error on the Chákṣu test split
@@ -186,14 +234,14 @@ To update the code later: `git pull` in the `Major-Project` folder.
 python -m pytest -q tests
 ```
 
-Ten automated tests run on synthetic photos with known CDRs (no patient data needed): zip streaming,
+Eleven automated tests run on synthetic photos with known CDRs (no patient data needed): zip streaming,
 CDR accuracy, mask alignment, output size, PAPILA contours, the full train → predict → calibrate →
-app chain, unusable photos, and conformal coverage. The notebook runs them too (Part 2).
+app chain, unusable photos, resuming an interrupted training, and conformal coverage. The master notebook runs them too (Part 2).
 The manual demo checks are listed in [docs/functional_test_cases.md](docs/functional_test_cases.md).
 
 ## 7. Carbon measurement
 
-The notebook does this in Part 8. To measure on your laptop instead:
+The master notebook does this in Part 8 (or `notebooks/steps/8_carbon_measurement`). To measure on your laptop instead:
 
 ```
 pip install codecarbon
@@ -205,7 +253,7 @@ Results go to `carbon_logs/emissions.csv` (duration, energy, kg CO₂-eq).
 
 ## 8. Running steps by hand (command reference)
 
-Everything the notebook does can be run from a terminal in the repository folder. With the small
+Everything the notebooks do can be run from a terminal in the repository folder. With the small
 dataset unpacked to `data/`:
 
 ```
@@ -244,20 +292,22 @@ On a 4 GB GPU, if you see "CUDA out of memory", add `--size 384`, or `--bs 2 --a
 
 ## 9. Making changes
 
-* New experiments go in **the same notebook**, as a new Part at the bottom, and get a line in its
-  *Notebook history* table. Don't start a separate notebook.
+* A new step goes in `expertsplit/steps.py` (checking Drive first, like the others), gets a Part at the
+  bottom of the master notebook and, if it takes long, its own notebook in `notebooks/steps/`. Add a
+  line to the master notebook's *Notebook history* table.
 * Code changes go in the existing modules; commit each change with a message that says what it does,
-  and push to this repository. The notebook always pulls the latest code from GitHub when it starts.
+  and push to this repository. The notebooks always pull the latest code from GitHub when they start.
 * Run `python -m pytest -q tests` before pushing.
 
 ## 10. Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Notebook says "No GPU" | Runtime > Change runtime type > T4 GPU, then Run all |
-| Part 1 stops with "Not saving: … missing" | A dataset step didn't finish; run Part 1 again from its first cell |
-| Colab disconnected mid-training | Reconnect and Run all; training resumes |
-| `FileNotFoundError` for the Drive folder | Check the folder name/location and the `MP` setting |
+| Notebook says "No GPU in this session" | Runtime > Change runtime type > T4 GPU. If T4 is already chosen, the free GPU time is used up for now; try again later |
+| Building the dataset stops with "Not saving: … missing" | A dataset step didn't finish; run `1_build_dataset` again |
+| Colab disconnected mid-training | Open the same notebook again and Run all; training resumes from the last saved epoch |
+| A step keeps getting cut off | Run it from its own notebook in `notebooks/steps/` instead of the master notebook |
+| `FileNotFoundError` for the Drive folder | Check the folder name and location, and the `DRIVE_FOLDER` line |
 | Demo says weights not found | Check the three downloaded files are in `runs/...` exactly as listed |
 | Demo crop misses the disc | Tick "Place the disc centre by hand" and move the sliders |
 

@@ -195,8 +195,13 @@ of similar severity will be near chance.
 
 ## Step 11. Training on Colab, evaluation and the results report
 
-`notebooks/ExpertSplit_Colab.ipynb` runs the whole experiment, from data preparation to the results report, on a free T4 GPU and saves to Drive after
-every epoch, so a disconnect only costs the current epoch (`--resume`). `evaluate.py` gives Dice per
+`notebooks/ExpertSplit_Colab.ipynb` (the master notebook) runs the whole experiment, from data
+preparation to the results report, on a free T4 GPU. Each step is a function in `expertsplit/steps.py`
+that checks Drive first: finished results are loaded, and only missing work is trained. Training saves
+to Drive after every epoch, so a disconnect only costs the current epoch (`--resume`). The long steps
+also have their own short notebooks in `notebooks/steps/` (locator, each model, each camera test), and
+`notebooks/steps/9_review_viewer` shows the data, training curves, results and the model on test
+photos without training anything. `evaluate.py` gives Dice per
 head against its own expert and per-expert CDR error; it also checks whether the five heads disagree
 where the five experts disagree (Spearman correlation of the two spreads). `summarize.py` puts all
 tables in `results_summary.md`.
