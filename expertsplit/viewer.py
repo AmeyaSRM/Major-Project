@@ -219,6 +219,9 @@ def load_model(p: Project, variant: str = "D"):
     """Load the saved model, locator and calibration from Drive (the demo uses the same three files)."""
     from .inference import Pipeline
     r = p.runs / f"{variant}_official"
+    if not (r / "best.pt").exists():
+        print(f"The {MODELS[variant]} isn't trained yet, so there is nothing to load.")
+        return None
     pipe = Pipeline(r / "best.pt", locator=p.runs / "locator" / "best.pt", calibration=r / "calibration.json")
     print(f"Loaded the {MODELS[variant]} from {r} (running on {pipe.device})")
     return pipe
@@ -257,6 +260,8 @@ def _draw_result(ax_model, ax_expert, res, row=None, data_root=None):
 def show_predictions(p: Project, pipe=None, n: int = 4, seed: int = 0, uids=None):
     """Run the saved model on test photos it never saw in training, next to what the experts marked."""
     pipe = pipe or load_model(p)
+    if pipe is None:
+        return
     df = pd.read_csv(p.data / "manifest_chaksu_test.csv", low_memory=False)
     df = df[df.n_experts > 0]
     if uids is not None:
@@ -278,6 +283,8 @@ def show_predictions(p: Project, pipe=None, n: int = 4, seed: int = 0, uids=None
 def try_photo(p: Project, path: str, pipe=None, camera: str | None = None):
     """Run the saved model on any fundus photo, e.g. one uploaded during the review."""
     pipe = pipe or load_model(p)
+    if pipe is None:
+        return None
     res = pipe(Image.open(path), camera=camera)
     fig, ax = plt.subplots(figsize=(5, 5.4))
     _draw_result(ax, None, res)
