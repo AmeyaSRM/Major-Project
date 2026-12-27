@@ -272,14 +272,49 @@ class Project:
                    f'--out "{r}/eval_test.json"', redo)
         self._once(r / "preds.csv", f'expertsplit.predict --ckpt {ck} --data {d} --centre pred --tta '
                    f'--out "{r}/preds.csv"', redo)
-        self._once(r / "calibration.json", f'expertsplit.calibrate --preds "{r}/preds.csv" --modes none global '
-                   f'--export "{r}/calibration.json"', redo)
-        self._once(r / "preds.trim.conformal.csv", f'expertsplit.calibrate --preds "{r}/preds.csv" '
-                   f'--modes global --trim', redo)
         self._once(r / "preds_papila.csv", f'expertsplit.predict --ckpt {ck} --data {d} '
                    f'--manifests manifest_papila.csv --centre pred --tta --out "{r}/preds_papila.csv"', redo)
-        self._once(r / "preds_papila.conformal.csv", f'expertsplit.calibrate --preds "{r}/preds.csv" '
-                   f'--test-preds "{r}/preds_papila.csv" --modes global weighted', redo)
+        self.calibrate_saved(variant, redo)
+
+    def _calibration_jobs(self, variant: str) -> list:
+        """The calibration files of one model, each with the command that makes it from saved predictions."""
+        r = self.runs / f"{variant}_official"
+        p = f'expertsplit.calibrate --preds "{r}/preds.csv"'
+        return [
+            ([r / "calibration.json", r / "preds.conformal.csv"], f'{p} --modes none global --export "{r}/calibration.json"'),
+            ([r / "preds.trim.conformal.csv"], f'{p} --modes global --trim'),
+            ([r / "preds_papila.conformal.csv"], f'{p} --test-preds "{r}/preds_papila.csv" --modes global weighted'),
+        ]
+
+    def calibrate_saved(self, variant: str, redo: bool = False) -> None:
+        """Make (or remake, if made with older code) the calibration tables from the saved predictions.
+        This needs no model and no GPU, and takes seconds."""
+        r = self.runs / f"{variant}_official"
+        for outs, args in self._calibration_jobs(variant):
+            preds = r / ("preds_papila.csv" if "papila" in outs[0].name else "preds.csv")
+            if not preds.exists():
+                continue
+            old = [o.name for o in outs if is_old(o)]
+            if redo or old or not all(o.exists() for o in outs):
+                if old:
+                    print(f"  remaking {', '.join(old)} with the current code (from the saved predictions)")
+                py(args)
+            else:
+                print("  already done, loaded from Drive:", ", ".join(o.name for o in outs))
+
+    def refresh_tables(self) -> None:
+        """Remake any result table that older code wrote, for both models and every camera test.
+        Only reads saved predictions, so it runs on the CPU in seconds."""
+        for v in MODELS:
+            if (self.runs / f"{v}_official" / "preds.csv").exists():
+                self.calibrate_saved(v)
+            for cam in CAMERAS:
+                d = self.runs / f"loco_{v}" / cam
+                if is_old(d / "preds.conformal.csv"):
+                    print(f"  remaking the camera test table {v} / {cam} with the current code")
+                    modes = "none global mondrian" + (" weighted" if (d / "preds.csv.feat.npy").exists() else "")
+                    py(f'expertsplit.calibrate --preds "{d}/preds.csv" --modes {modes} '
+                       f'--target-labelled {LOCO_TARGET_LABELLED}')
 
     # ------------------------------------------------------------------ camera test
     def camera_test(self, variant: str, camera: str) -> None:
@@ -311,6 +346,7 @@ class Project:
     # ------------------------------------------------------------------ report, carbon, demo
     def report(self) -> str:
         from .run_loco import collect
+        self.refresh_tables()
         for v in MODELS:
             if (self.runs / f"loco_{v}").exists():
                 collect(self.runs / f"loco_{v}")
