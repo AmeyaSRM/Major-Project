@@ -252,9 +252,9 @@ To update the code later: `git pull` in the `Major-Project` folder.
 python -m pytest -q tests
 ```
 
-Eleven automated tests run on synthetic photos with known CDRs (no patient data needed): zip streaming,
+Twelve automated tests run on synthetic photos with known CDRs (no patient data needed): zip streaming,
 CDR accuracy, mask alignment, output size, PAPILA contours, the full train → predict → calibrate →
-app chain, unusable photos, resuming an interrupted training, and conformal coverage. The master notebook runs them too (Part 2).
+app chain, unusable photos, resuming an interrupted training, conformal coverage, and leaving impossible expert CDRs out of the reference. The master notebook runs them too (Part 2).
 The manual demo checks are listed in [docs/functional_test_cases.md](docs/functional_test_cases.md).
 
 ## 7. Carbon measurement
@@ -335,6 +335,11 @@ On a 4 GB GPU, if you see "CUDA out of memory", add `--size 384`, or `--bs 2 --a
   masks get the same crop with nearest-neighbour resizing. Each expert's reference CDR is measured
   on the original full-resolution mask before any resizing. The model sees a 512 px crop around the
   disc (0.4 × the field of view) at native scale, so one pixel is about 0.005 of CDR.
+* 68 of the 6,725 Chákṣu expert annotations (1%) give a vertical CDR above 1, meaning the cup mask
+  is taller than the disc mask (most likely a cup mask saved inverted). Most come from experts 1 and 5,
+  and 14% of Bosch photos have one. These are left out of the reference range in evaluation and
+  calibration (`conformal.clean_reference`), and the result files say `reference: cleaned`. The models
+  trained so far still saw them in training; retraining with them removed is planned for Sprint 2.
 * The Chákṣu files carry no patient IDs, so each photo is treated as its own patient when splitting;
   both eyes of one person could end up on different sides of a split. Report this as a limitation.
 * PAPILA in Drive is v1.1 (GitHub archive at commit 17f8fa7); figshare has v2.
